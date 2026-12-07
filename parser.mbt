@@ -2,14 +2,15 @@
 /// One parsed Common Log Format entry:
 /// `host ident user [date] "method path protocol" status bytes`
 /// Combined-format trailing fields (referer, user agent) are tolerated.
+#derive(Debug, Eq)
 pub struct LogEntry {
   ip : String
-  method : String
+  http_method : String
   path : String
   protocol : String
   status : Int
   bytes : Int
-} derive(Show, Eq)
+}
 
 ///|
 fn digit_value(c : Char) -> Int? {
@@ -98,7 +99,7 @@ pub fn parse_line(raw_line : String) -> LogEntry? {
   }
   Some({
     ip: prefix[0],
-    method: request[0],
+    http_method: request[0],
     path: request[1],
     protocol: if request.length() >= 3 { request[2] } else { "" },
     status,

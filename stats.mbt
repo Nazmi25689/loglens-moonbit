@@ -1,5 +1,6 @@
 ///|
 /// Aggregated statistics over a whole log file.
+#derive(Debug)
 pub struct Stats {
   total : Int
   malformed : Int
@@ -10,7 +11,7 @@ pub struct Stats {
   status_counts : Array[(String, Int)]
   top_paths : Array[(String, Int)]
   top_ips : Array[(String, Int)]
-} derive(Show)
+}
 
 ///|
 fn bump(counts : Map[String, Int], key : String) -> Unit {

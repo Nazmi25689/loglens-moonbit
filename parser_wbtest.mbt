@@ -6,7 +6,7 @@ test "parse a standard line" {
   match entry {
     Some(e) => {
       inspect(e.ip, content="192.168.1.10")
-      inspect(e.method, content="GET")
+      inspect(e.http_method, content="GET")
       inspect(e.path, content="/index.html")
       inspect(e.protocol, content="HTTP/1.1")
       inspect(e.status, content="200")
