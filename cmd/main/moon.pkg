@@ -1,0 +1,7 @@
+import {
+  "Nazmi25689/loglens" @loglens,
+  "moonbitlang/core/env" @env,
+  "moonbitlang/x/fs" @fs,
+}
+
+pkgtype(kind: "executable")
