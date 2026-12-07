@@ -5,6 +5,9 @@ It reads a web server access log and reports request totals, malformed lines,
 unique IPs/paths, error rate, traffic bytes, status-code distribution,
 top paths and top source IPs, as text or JSON.
 
+LogLens can also compare two access-log snapshots to identify request paths
+whose HTTP 5xx rate increased after a deployment.
+
 ## Requirements
 
 - MoonBit toolchain (`moon version` to verify)
@@ -23,6 +26,27 @@ Options:
 
 - `--json` output JSON instead of the text report
 - `--top N` rows shown in top paths / top source IPs (default 10)
+
+## Compare two deployments
+
+Choose two comparable log windows, such as the 15 minutes before and after a
+release, then run:
+
+```bash
+moon run cmd/main --target native -- --compare examples/before.log examples/after.log
+moon run cmd/main --target native -- --json --compare examples/before.log examples/after.log
+```
+
+In the sample, `/api/orders` goes from 0/2 to 1/2 HTTP 5xx responses, an
+increase of 50 percentage points (5000 basis points). `/health` goes from
+1/2 to 2/4, so its error rate stays at 50% as traffic doubles.
+
+The comparison groups requests by the exact path field, including any query
+string. It counts HTTP statuses 500–599 as server errors. Rows with traffic in
+both files are ranked by the change in error rate, largest first. Paths present
+in only one file appear after comparable rows and have no rate change (`null`
+in JSON). Rates are truncated to whole basis points before subtraction.
+`--top N` caps comparison rows and `--top 0` shows all paths.
 
 ## Input format
 
@@ -44,6 +68,7 @@ moon test --target native
 ```
 
 Layout: `parser.mbt` (line parsing), `stats.mbt` (aggregation),
+`compare.mbt` (deployment comparison),
 `report.mbt` / `json_report.mbt` (output), `cmd/main/` (CLI entry).
 
 ## License

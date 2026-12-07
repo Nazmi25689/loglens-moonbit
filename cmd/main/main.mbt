@@ -4,8 +4,13 @@ fn usage() -> Unit {
   println(
     "usage: moon run cmd/main --target native -- [--json] [--top N] <access.log>",
   )
+  println(
+    "       moon run cmd/main --target native -- [--json] [--top N] --compare <before.log> <after.log>",
+  )
   println("  --json    output JSON instead of text")
-  println("  --top N   rows in top paths / top IPs (default 10)")
+  println(
+    "  --top N   rows in rankings or comparison (default 10; 0 shows all)",
+  )
 }
 
 ///|
@@ -14,11 +19,20 @@ fn main {
   let mut json = false
   let mut top_n = 10
   let mut path = ""
+  let mut before_path : String? = None
   let mut i = 1
   while i < args.length() {
     let arg = args[i]
     if arg == "--json" {
       json = true
+    } else if arg == "--compare" {
+      if path != "" || i + 2 >= args.length() {
+        usage()
+        return
+      }
+      before_path = Some(args[i + 1])
+      path = args[i + 2]
+      i = i + 2
     } else if arg == "--top" {
       if i + 1 >= args.length() {
         usage()
@@ -36,6 +50,10 @@ fn main {
       usage()
       return
     } else {
+      if before_path is Some(_) {
+        usage()
+        return
+      }
       path = arg
     }
     i = i + 1
@@ -49,6 +67,23 @@ fn main {
       println("cannot read file: \{path}")
       return
     }
+  }
+  if before_path is Some(baseline) {
+    let before = @fs.read_file_to_string(baseline) catch {
+      _ => {
+        println("cannot read file: \{baseline}")
+        return
+      }
+    }
+    let rows = @loglens.compare_logs(before, content, top_n)
+    println(
+      if json {
+        @loglens.json_comparison(rows)
+      } else {
+        @loglens.text_comparison(rows)
+      },
+    )
+    return
   }
   let stats = @loglens.analyze(content, top_n)
   if json {
