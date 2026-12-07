@@ -2,19 +2,19 @@
 /// Aggregated statistics over a whole log file.
 #derive(Debug)
 pub struct Stats {
-  total : Int
-  malformed : Int
-  total_bytes : Int
-  error_count : Int
-  unique_ips : Int
-  unique_paths : Int
-  status_counts : Array[(String, Int)]
-  top_paths : Array[(String, Int)]
-  top_ips : Array[(String, Int)]
+  total : Int32
+  malformed : Int32
+  total_bytes : Int32
+  error_count : Int32
+  unique_ips : Int32
+  unique_paths : Int32
+  status_counts : Array[(String, Int32)]
+  top_paths : Array[(String, Int32)]
+  top_ips : Array[(String, Int32)]
 }
 
 ///|
-fn bump(counts : Map[String, Int], key : String) -> Unit {
+fn bump(counts : Map[String, Int32], key : String) -> Unit {
   counts.set(key, counts.get_or_default(key, 0) + 1)
 }
 
@@ -22,9 +22,9 @@ fn bump(counts : Map[String, Int], key : String) -> Unit {
 /// Sort by count descending, then key ascending for deterministic output,
 /// and keep at most `limit` rows (limit <= 0 keeps everything).
 fn sorted_counts(
-  counts : Map[String, Int],
-  limit : Int,
-) -> Array[(String, Int)] {
+  counts : Map[String, Int32],
+  limit : Int32,
+) -> Array[(String, Int32)] {
   let rows = counts.to_array()
   for i in 1..<rows.length() {
     let mut j = i
@@ -43,7 +43,7 @@ fn sorted_counts(
   if limit <= 0 || rows.length() <= limit {
     rows
   } else {
-    let trimmed : Array[(String, Int)] = []
+    let trimmed : Array[(String, Int32)] = []
     for i in 0..<limit {
       trimmed.push(rows[i])
     }
@@ -54,10 +54,10 @@ fn sorted_counts(
 ///|
 /// Analyze log file content. Blank lines are skipped, malformed lines are
 /// counted separately and excluded from every other statistic.
-pub fn analyze(content : String, top_n : Int) -> Stats {
-  let status_counts : Map[String, Int] = Map([])
-  let path_counts : Map[String, Int] = Map([])
-  let ip_counts : Map[String, Int] = Map([])
+pub fn analyze(content : String, top_n : Int32) -> Stats {
+  let status_counts : Map[String, Int32] = Map([])
+  let path_counts : Map[String, Int32] = Map([])
+  let ip_counts : Map[String, Int32] = Map([])
   let mut total = 0
   let mut malformed = 0
   let mut total_bytes = 0

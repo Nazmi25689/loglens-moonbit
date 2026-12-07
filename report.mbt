@@ -1,5 +1,5 @@
 ///|
-fn percent(count : Int, total : Int) -> String {
+fn percent(count : Int32, total : Int32) -> String {
   if total == 0 {
     return "0.0%"
   }
@@ -11,8 +11,8 @@ fn percent(count : Int, total : Int) -> String {
 fn append_rows(
   lines : Array[String],
   title : String,
-  rows : Array[(String, Int)],
-  total : Int,
+  rows : Array[(String, Int32)],
+  total : Int32,
 ) -> Unit {
   lines.push("")
   lines.push(title)
@@ -35,9 +35,15 @@ pub fn text_report(stats : Stats) -> String {
   lines.push("malformed:     \{stats.malformed}")
   lines.push("unique IPs:    \{stats.unique_ips}")
   lines.push("unique paths:  \{stats.unique_paths}")
-  lines.push("errors (4xx+): \{stats.error_count} (\{percent(stats.error_count, stats.total)})")
+  lines.push(
+    "errors (4xx+): \{stats.error_count} (\{percent(stats.error_count, stats.total)})",
+  )
   lines.push("traffic bytes: \{stats.total_bytes}")
-  let average = if stats.total == 0 { 0 } else { stats.total_bytes / stats.total }
+  let average = if stats.total == 0 {
+    0
+  } else {
+    stats.total_bytes / stats.total
+  }
   lines.push("avg bytes/req: \{average}")
   append_rows(lines, "status distribution:", stats.status_counts, stats.total)
   append_rows(lines, "top paths:", stats.top_paths, stats.total)

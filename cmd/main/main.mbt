@@ -1,7 +1,9 @@
 ///|
 fn usage() -> Unit {
   println("loglens - Common Log Format analyzer")
-  println("usage: moon run cmd/main --target native -- [--json] [--top N] <access.log>")
+  println(
+    "usage: moon run cmd/main --target native -- [--json] [--top N] <access.log>",
+  )
   println("  --json    output JSON instead of text")
   println("  --top N   rows in top paths / top IPs (default 10)")
 }

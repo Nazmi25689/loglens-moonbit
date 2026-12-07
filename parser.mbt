@@ -8,12 +8,12 @@ pub struct LogEntry {
   http_method : String
   path : String
   protocol : String
-  status : Int
-  bytes : Int
+  status : Int32
+  bytes : Int32
 }
 
 ///|
-fn digit_value(c : Char) -> Int? {
+fn digit_value(c : Char) -> Int32? {
   match c {
     '0' => Some(0)
     '1' => Some(1)
@@ -31,7 +31,7 @@ fn digit_value(c : Char) -> Int? {
 
 ///|
 /// Parse a non-negative decimal integer. Returns None on any other input.
-pub fn parse_non_negative_int(text : String) -> Int? {
+pub fn parse_non_negative_int(text : String) -> Int32? {
   if text.length() == 0 {
     return None
   }
@@ -101,7 +101,11 @@ pub fn parse_line(raw_line : String) -> LogEntry? {
     ip: prefix[0],
     http_method: request[0],
     path: request[1],
-    protocol: if request.length() >= 3 { request[2] } else { "" },
+    protocol: if request.length() >= 3 {
+      request[2]
+    } else {
+      ""
+    },
     status,
     bytes,
   })

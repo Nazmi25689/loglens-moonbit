@@ -46,7 +46,9 @@ test "reject malformed lines" {
   inspect(parse_line("not a log line") is None, content="true")
   inspect(parse_line("") is None, content="true")
   inspect(
-    parse_line("10.0.0.3 - - [07/Dec/2026:10:03:00 +0800] \"GET / HTTP/1.1\" abc 12")
+    parse_line(
+      "10.0.0.3 - - [07/Dec/2026:10:03:00 +0800] \"GET / HTTP/1.1\" abc 12",
+    )
     is None,
     content="true",
   )
