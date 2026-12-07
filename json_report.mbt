@@ -1,0 +1,28 @@
+///|
+fn json_escape(text : String) -> String {
+  text
+  .replace_all(old="\\", new="\\\\")
+  .replace_all(old="\"", new="\\\"")
+  .replace_all(old="\n", new="\\n")
+  .replace_all(old="\r", new="\\r")
+  .replace_all(old="\t", new="\\t")
+}
+
+///|
+fn json_rows(rows : Array[(String, Int)]) -> String {
+  let mut out = "["
+  for i in 0..<rows.length() {
+    if i > 0 {
+      out = out + ","
+    }
+    out = out + "{\"key\":\"\{json_escape(rows[i].0)}\",\"count\":\{rows[i].1}}"
+  }
+  out + "]"
+}
+
+///|
+/// Machine-readable report with the same fields as the text report.
+pub fn json_report(stats : Stats) -> String {
+  let average = if stats.total == 0 { 0 } else { stats.total_bytes / stats.total }
+  "{\"total\":\{stats.total},\"malformed\":\{stats.malformed},\"unique_ips\":\{stats.unique_ips},\"unique_paths\":\{stats.unique_paths},\"error_count\":\{stats.error_count},\"total_bytes\":\{stats.total_bytes},\"avg_bytes_per_request\":\{average},\"status_counts\":\{json_rows(stats.status_counts)},\"top_paths\":\{json_rows(stats.top_paths)},\"top_ips\":\{json_rows(stats.top_ips)}}"
+}
