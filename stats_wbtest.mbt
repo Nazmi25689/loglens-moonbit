@@ -32,3 +32,12 @@ test "status distribution covers every status" {
   inspect(stats.status_counts[0].0, content="200")
   inspect(stats.status_counts[0].1, content="3")
 }
+
+///|
+test "equal counts fall back to key order" {
+  let stats = analyze(SAMPLE, 10)
+  // /about, /index.html, /missing have counts 1, 2, 1: the two
+  // single-hit paths must appear in alphabetical order.
+  inspect(stats.top_paths[1].0, content="/about")
+  inspect(stats.top_paths[2].0, content="/missing")
+}

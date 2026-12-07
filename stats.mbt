@@ -31,7 +31,8 @@ fn sorted_counts(
     while j > 0 {
       let prev = rows[j - 1]
       let cur = rows[j]
-      let swap = cur.1 > prev.1 || (cur.1 == prev.1 && cur.0 < prev.0)
+      let swap = cur.1 > prev.1 ||
+        (cur.1 == prev.1 && cur.0.lexical_compare(prev.0) < 0)
       if !swap {
         break
       }
