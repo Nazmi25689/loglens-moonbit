@@ -51,7 +51,7 @@ jobs:
           jq -e '.malformed_reasons == [{"key":"missing-quote","count":1}]' report.json
       - name: JSON-lines dialect run
         run: |
-          moon run cmd/main --target native -- --format json examples/access.jsonl > json_dialect.json
+          moon run cmd/main --target native -- --json --format json examples/access.jsonl > json_dialect.json
           cat json_dialect.json
       - name: JSON-lines dialect assert
         run: |
