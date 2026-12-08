@@ -156,9 +156,7 @@ pub fn json_comparison(comparison : Comparison) -> String {
     out.write_string(",")
   }
   out.write_string(
-    "{\"summary\":true,\"before_malformed\":\{comparison.before_malformed},\"after_malformed\":\{comparison.after_malformed}}\n",
+    "{\"summary\":true,\"before_malformed\":\{comparison.before_malformed},\"after_malformed\":\{comparison.after_malformed}}]",
   )
-  // The comparison document ends without a trailing newline.
-  let text = out.to_string()
-  text[:text.length() - 1].to_owned()
+  out.to_string()
 }

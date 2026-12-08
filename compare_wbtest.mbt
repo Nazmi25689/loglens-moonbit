@@ -39,6 +39,31 @@ test "compare ranks by 5xx rate change and marks one-sided paths" {
 }
 
 ///|
+/// The exact documents in `examples/before.log` and `examples/after.log`.
+const EXAMPLE_BEFORE : String =
+  #|192.0.2.10 - - [07/Dec/2026:10:00:01 +0800] "GET /api/orders HTTP/1.1" 200 512
+  #|192.0.2.10 - - [07/Dec/2026:10:00:02 +0800] "GET /api/orders HTTP/1.1" 200 512
+  #|192.0.2.10 - - [07/Dec/2026:10:00:03 +0800] "GET /health HTTP/1.1" 503 64
+  #|192.0.2.10 - - [07/Dec/2026:10:00:04 +0800] "GET /health HTTP/1.1" 200 64
+
+///|
+const EXAMPLE_AFTER : String =
+  #|192.0.2.10 - - [07/Dec/2026:11:00:01 +0800] "GET /api/orders HTTP/1.1" 502 64
+  #|192.0.2.10 - - [07/Dec/2026:11:00:02 +0800] "GET /api/orders HTTP/1.1" 200 512
+  #|192.0.2.10 - - [07/Dec/2026:11:00:03 +0800] "GET /health HTTP/1.1" 503 64
+  #|192.0.2.10 - - [07/Dec/2026:11:00:04 +0800] "GET /health HTTP/1.1" 200 64
+  #|192.0.2.10 - - [07/Dec/2026:11:00:05 +0800] "GET /health HTTP/1.1" 503 64
+  #|192.0.2.10 - - [07/Dec/2026:11:00:06 +0800] "GET /health HTTP/1.1" 200 64
+
+///|
+test "the comparison example produces the document the CLI job asserts" {
+  let doc = json_comparison(compare_logs(EXAMPLE_BEFORE, EXAMPLE_AFTER, 10))
+  let expected =
+    #|[{"path":"/api/orders","before_requests":2,"before_errors":0,"after_requests":2,"after_errors":1,"change_bps":5000},{"path":"/health","before_requests":2,"before_errors":1,"after_requests":4,"after_errors":2,"change_bps":0},{"summary":true,"before_malformed":0,"after_malformed":0}]
+  assert_eq(doc, expected)
+}
+
+///|
 test "compare groups query variants and reports malformed lines" {
   let before =
     #|127.0.0.1 - - [07/Dec/2026:10:00:00 +0800] "GET /api?id=1 HTTP/1.1" 200 10
