@@ -41,3 +41,16 @@ test "equal counts fall back to key order" {
   inspect(stats.top_paths[1].0, content="/about")
   inspect(stats.top_paths[2].0, content="/missing")
 }
+
+///|
+test "total traffic above 2 GiB does not overflow" {
+  let log =
+    #|10.0.0.1 - - [07/Dec/2026:10:00:00 +0800] "GET /a HTTP/1.1" 200 1500000000
+    #|10.0.0.1 - - [07/Dec/2026:10:00:01 +0800] "GET /b HTTP/1.1" 200 1500000000
+  let stats = analyze(log, 10)
+  inspect(stats.total_bytes, content="3000000000")
+  inspect(
+    json_report(stats).contains("\"avg_bytes_per_request\":1500000000"),
+    content="true",
+  )
+}

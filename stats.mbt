@@ -4,7 +4,7 @@
 pub struct Stats {
   total : Int32
   malformed : Int32
-  total_bytes : Int32
+  total_bytes : Int64
   error_count : Int32
   unique_ips : Int32
   unique_paths : Int32
@@ -61,7 +61,7 @@ pub fn analyze(content : String, top_n : Int32) -> Stats {
   let ip_counts : Map[String, Int32] = Map([])
   let mut total = 0
   let mut malformed = 0
-  let mut total_bytes = 0
+  let mut total_bytes : Int64 = 0L
   let mut error_count = 0
   for raw in content.split("\n") {
     let line = raw.to_owned()

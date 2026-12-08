@@ -41,8 +41,13 @@ In the sample, `/api/orders` goes from 0/2 to 1/2 HTTP 5xx responses, an
 increase of 50 percentage points (5000 basis points). `/health` goes from
 1/2 to 2/4, so its error rate stays at 50% as traffic doubles.
 
-The comparison groups requests by the exact path field, including any query
-string. It counts HTTP statuses 500–599 as server errors. Rows with traffic in
+The comparison groups requests by path with the query string stripped, so
+`/api/orders?id=1` and `/api/orders?id=2` count as the same endpoint. It
+counts HTTP statuses 500–599 as server errors. Malformed (unparseable,
+non-blank) lines are excluded from the rates but reported per side:
+`malformed lines: before=N after=M` in text output, and
+`before_malformed` / `after_malformed` fields in JSON output, whose rows
+live under `paths`. Rows with traffic in
 both files are ranked by the change in error rate, largest first. Paths present
 in only one file appear after comparable rows and have no rate change (`null`
 in JSON). Rates are truncated to whole basis points before subtraction.
@@ -57,8 +62,23 @@ Common Log Format, one request per line:
 ```
 
 Combined-format trailing fields (referer, user agent) are tolerated.
-A `-` byte count is treated as 0. Blank lines are skipped; malformed lines
-are counted and excluded from other statistics. See `examples/access.log`.
+A `-` byte count is treated as 0. Byte counts and total traffic use 64-bit
+integers, so totals above 2 GiB are reported correctly; a byte count that
+would overflow 64 bits makes the line malformed. Blank lines are skipped;
+malformed lines are counted and excluded from other statistics. See
+`examples/access.log`.
+
+## Scope and limits
+
+loglens is meant for offline log snapshots (for example, the minutes before
+and after a deployment). Each file is read fully into memory and rankings
+are sorted in memory, so very large files or huge numbers of distinct
+paths/IPs will use proportionally more memory and time. It is not a
+streaming or real-time log processor.
+
+CLI errors (unreadable file, invalid arguments) are written to stderr and
+exit with a non-zero status, so `--json` output on stdout stays clean and
+scripts can detect failure.
 
 ## Development
 
@@ -66,6 +86,10 @@ are counted and excluded from other statistics. See `examples/access.log`.
 moon check --target native
 moon test --target native
 ```
+
+CI (`.github/workflows/ci.yml`) runs the unit tests plus CLI checks:
+sample text/JSON/compare runs, a missing-file run that must exit non-zero
+with empty stdout, and a >2 GiB traffic fixture.
 
 Layout: `parser.mbt` (line parsing), `stats.mbt` (aggregation),
 `compare.mbt` (deployment comparison),

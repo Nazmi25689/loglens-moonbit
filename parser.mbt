@@ -9,7 +9,7 @@ pub struct LogEntry {
   path : String
   protocol : String
   status : Int32
-  bytes : Int32
+  bytes : Int64
 }
 
 ///|
@@ -30,19 +30,37 @@ fn digit_value(c : Char) -> Int32? {
 }
 
 ///|
-/// Parse a non-negative decimal integer. Returns None on any other input.
-pub fn parse_non_negative_int(text : String) -> Int32? {
+/// Parse a non-negative decimal integer as Int64. Returns None on any
+/// other input, including values that would overflow Int64.
+pub fn parse_non_negative_int64(text : String) -> Int64? {
   if text.length() == 0 {
     return None
   }
-  let mut value = 0
+  let mut value : Int64 = 0L
   for c in text {
     match digit_value(c) {
-      Some(d) => value = value * 10 + d
+      Some(d) => {
+        let digit = d.to_int64()
+        // Reject before value * 10 + digit can overflow Int64.
+        if value > (9223372036854775807L - digit) / 10L {
+          return None
+        }
+        value = value * 10L + digit
+      }
       None => return None
     }
   }
   Some(value)
+}
+
+///|
+/// Parse a non-negative decimal integer. Returns None on any other input,
+/// including values above the Int32 range.
+pub fn parse_non_negative_int(text : String) -> Int32? {
+  match parse_non_negative_int64(text) {
+    Some(value) if value <= 2147483647L => Some(value.to_int())
+    _ => None
+  }
 }
 
 ///|
@@ -89,10 +107,10 @@ pub fn parse_line(raw_line : String) -> LogEntry? {
     Some(value) => value
     None => return None
   }
-  let bytes = if suffix[1] == "-" {
-    0
+  let bytes : Int64 = if suffix[1] == "-" {
+    0L
   } else {
-    match parse_non_negative_int(suffix[1]) {
+    match parse_non_negative_int64(suffix[1]) {
       Some(value) => value
       None => return None
     }

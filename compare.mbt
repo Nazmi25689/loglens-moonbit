@@ -1,4 +1,14 @@
 ///|
+/// Result of comparing two logs: per-path rows plus how many malformed
+/// (unparseable, non-blank) lines each side contained, so missing data
+/// is visible instead of silently dropped.
+pub struct Comparison {
+  rows : Array[PathComparison]
+  before_malformed : Int32
+  after_malformed : Int32
+}
+
+///|
 pub struct PathComparison {
   path : String
   before_requests : Int32
@@ -9,20 +19,34 @@ pub struct PathComparison {
 }
 
 ///|
-fn path_error_counts(content : String) -> Map[String, (Int32, Int32)] {
+fn path_error_counts(content : String) -> (Map[String, (Int32, Int32)], Int32) {
   let counts : Map[String, (Int32, Int32)] = Map([])
+  let mut malformed = 0
   for raw in content.split("\n") {
-    if parse_line(raw.to_owned()) is Some(entry) {
-      let (requests, errors) = counts.get_or_default(entry.path, (0, 0))
-      let server_error = if entry.status >= 500 && entry.status < 600 {
-        1
-      } else {
-        0
+    let line = raw.to_owned()
+    if line.length() == 0 || line == "\r" {
+      continue
+    }
+    match parse_line(line) {
+      Some(entry) => {
+        // Group by endpoint: strip the query string so /api?id=1 and
+        // /api?id=2 count as the same path.
+        let path = match entry.path.find("?") {
+          Some(index) => entry.path[:index].to_owned()
+          None => entry.path
+        }
+        let (requests, errors) = counts.get_or_default(path, (0, 0))
+        let server_error = if entry.status >= 500 && entry.status < 600 {
+          1
+        } else {
+          0
+        }
+        counts.set(path, (requests + 1, errors + server_error))
       }
-      counts.set(entry.path, (requests + 1, errors + server_error))
+      None => malformed = malformed + 1
     }
   }
-  counts
+  (counts, malformed)
 }
 
 ///|
@@ -31,14 +55,15 @@ fn rate_bps(errors : Int32, requests : Int32) -> Int32 {
 }
 
 ///|
-/// Compare exact paths and put paths observed in both logs first.
+/// Compare paths (query strings stripped) and put paths observed in
+/// both logs first.
 pub fn compare_logs(
   before : String,
   after : String,
   top_n : Int32,
-) -> Array[PathComparison] {
-  let previous = path_error_counts(before)
-  let current = path_error_counts(after)
+) -> Comparison {
+  let (previous, before_malformed) = path_error_counts(before)
+  let (current, after_malformed) = path_error_counts(after)
   let paths : Map[String, Unit] = Map([])
   for row in previous.to_array() {
     paths.set(row.0, ())
@@ -78,20 +103,21 @@ pub fn compare_logs(
       right - left
     }
   })
-  if top_n > 0 && rows.length() > top_n {
+  let kept = if top_n > 0 && rows.length() > top_n {
     rows[:top_n].to_owned()
   } else {
     rows
   }
+  { rows: kept, before_malformed, after_malformed, }
 }
 
 ///|
-pub fn text_comparison(rows : Array[PathComparison]) -> String {
+pub fn text_comparison(comparison : Comparison) -> String {
   let out = StringBuilder()
   out.write_string(
-    "loglens 5xx comparison (errors/requests)\npath\tbefore\tafter\tchange (bps)",
+    "loglens 5xx comparison (errors/requests)\nmalformed lines: before=\{comparison.before_malformed} after=\{comparison.after_malformed}\npath\tbefore\tafter\tchange (bps)",
   )
-  for row in rows {
+  for row in comparison.rows {
     let change = row.change_bps
       .map(fn(value) { value.to_string() })
       .unwrap_or("n/a")
@@ -103,10 +129,12 @@ pub fn text_comparison(rows : Array[PathComparison]) -> String {
 }
 
 ///|
-pub fn json_comparison(rows : Array[PathComparison]) -> String {
+pub fn json_comparison(comparison : Comparison) -> String {
   let out = StringBuilder()
-  out.write_string("[")
-  for i, row in rows {
+  out.write_string(
+    "{\"before_malformed\":\{comparison.before_malformed},\"after_malformed\":\{comparison.after_malformed},\"paths\":[",
+  )
+  for i, row in comparison.rows {
     if i > 0 {
       out.write_string(",")
     }
@@ -118,6 +146,6 @@ pub fn json_comparison(rows : Array[PathComparison]) -> String {
       "{\"path\":\"\{path}\",\"before_requests\":\{row.before_requests},\"before_errors\":\{row.before_errors},\"after_requests\":\{row.after_requests},\"after_errors\":\{row.after_errors},\"change_bps\":\{change}}",
     )
   }
-  out.write_string("]")
+  out.write_string("]}")
   out.to_string()
 }

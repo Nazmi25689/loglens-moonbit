@@ -39,10 +39,10 @@ pub fn text_report(stats : Stats) -> String {
     "errors (4xx+): \{stats.error_count} (\{percent(stats.error_count, stats.total)})",
   )
   lines.push("traffic bytes: \{stats.total_bytes}")
-  let average = if stats.total == 0 {
-    0
+  let average : Int64 = if stats.total == 0 {
+    0L
   } else {
-    stats.total_bytes / stats.total
+    stats.total_bytes / stats.total.to_int64()
   }
   lines.push("avg bytes/req: \{average}")
   append_rows(lines, "status distribution:", stats.status_counts, stats.total)
