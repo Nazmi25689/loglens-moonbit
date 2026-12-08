@@ -1,0 +1,5 @@
+{"host":"10.0.0.1","status":200,"bytes":100,"request_uri":"/index.html","time_iso8601":"2026-12-07T10:00:01+08:00"}
+{"host":"10.0.0.1","status":500,"bytes":250,"request_uri":"/api/orders","time_iso8601":"2026-12-07T10:00:02+08:00"}
+{"host":"192.0.2.9","status":404,"request_uri":"/missing","time_iso8601":"2026-12-07T10:00:03+08:00"}
+{"host":"192.0.2.9","status":200,"body_bytes_sent":"-","request_uri":"/style.css?v=2","time_iso8601":"2026-12-07T11:00:00+08:00"}
+this line is not a json object

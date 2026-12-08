@@ -104,7 +104,11 @@ fn ranked(counts : Map[String, Int32], limit : Int32) -> Array[(String, Int32)] 
 /// Analyze log file content. Blank lines are skipped, malformed lines are
 /// counted separately (with a per-reason breakdown) and excluded from every
 /// other statistic.
-pub fn analyze(content : String, top_n : Int32) -> Stats {
+pub fn analyze_with(
+  content : String,
+  format : LogFormat,
+  top_n : Int32,
+) -> Stats {
   let status_counts : Map[String, Int32] = Map([])
   let path_counts : Map[String, Int32] = Map([])
   let ip_counts : Map[String, Int32] = Map([])
@@ -117,7 +121,7 @@ pub fn analyze(content : String, top_n : Int32) -> Stats {
   let mut not_found = 0
   let mut static_requests = 0
   for raw in content.split("\n") {
-    match classify_line(raw.to_owned()) {
+    match classify_line_as(raw.to_owned(), format) {
       Parsed(entry) => {
         total += 1
         total_bytes = total_bytes + entry.bytes
@@ -168,4 +172,10 @@ pub fn analyze(content : String, top_n : Int32) -> Stats {
     hourly,
     issues: ranked(issue_counts, 0),
   }
+}
+
+///|
+/// Analyze Common Log Format content (the historical entry point).
+pub fn analyze(content : String, top_n : Int32) -> Stats {
+  analyze_with(content, Clf, top_n)
 }

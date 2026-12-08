@@ -8,11 +8,23 @@ import {
 // Values
 pub fn analyze(String, Int32) -> Stats
 
+pub fn analyze_with(String, LogFormat, Int32) -> Stats
+
+pub fn classify_json_line(String) -> LineResult
+
 pub fn classify_line(String) -> LineResult
+
+pub fn classify_line_as(String, LogFormat) -> LineResult
 
 pub fn compare_logs(String, String, Int32) -> Comparison
 
 pub fn conformance_view(Stats) -> String
+
+pub fn detect_format(String) -> LogFormat
+
+pub fn format_label(LogFormat) -> String
+
+pub fn format_of_label(String) -> LogFormat?
 
 pub fn is_static_path(String) -> Bool
 
@@ -48,6 +60,10 @@ pub enum LineIssue {
   ShortSuffix
   BadStatus
   BadBytes
+  JsonSyntax
+  JsonMissingField
+  JsonBadStatus
+  JsonBadBytes
 }
 
 pub enum LineResult {
@@ -65,6 +81,11 @@ pub struct LogEntry {
   status : Int32
   bytes : Int64
   hour : Int32?
+}
+
+pub enum LogFormat {
+  Clf
+  Json
 }
 
 pub struct PathComparison {

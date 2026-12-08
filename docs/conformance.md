@@ -56,6 +56,7 @@ analyzes with `top_n = 0`.
 | D4 | `hours` excludes lines with a missing or invalid timestamp instead of bucketing them. | Reported by `malformed` only when the whole line fails; otherwise the line still counts in every other metric. | By design |
 | D5 | `bytes` excludes headers; goaccess reports the CLF byte field too, so this should agree — listed here until the harness proves it on 20 samples. | Unverified. | Open |
 | D6 | goaccess classifies a request as `not_found` by status 404 only; we match it, but do not yet build the distinct-404 panel. | Not implemented. | Open |
+| D7 | The JSON-lines dialect has no goaccess equivalent unless the user writes a `--log-format` spec per layout. | goaccess needs a field spec per layout; we ship the union of the two common nginx JSON layouts instead. | By design |
 
 ## Capturing a golden
 

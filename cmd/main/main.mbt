@@ -4,7 +4,7 @@ fn usage(to_stderr : Bool) -> Unit {
     "loglens - Common Log Format analyzer (MoonBit)", "usage: loglens [--json] [--top N] [--conformance] <access.log>",
     "       loglens [--json] [--top N] --compare <before.log> <after.log>", "", "  --json          machine-readable report instead of the text report",
     "  --top N         rows shown in rankings and comparisons (default 10; 0 = all)",
-    "  --conformance   print the canonical metric view used by conformance diffs",
+    "  --format X      input dialect: clf, json, or auto (default auto)", "  --conformance   print the canonical metric view used by conformance diffs",
     "  -h, --help      show this help", "  --version       print the version",
   ]
   for line in lines {
@@ -35,6 +35,7 @@ async fn main {
   let mut json = false
   let mut conformance = false
   let mut top_n = 10
+  let mut format_label = "auto"
   let mut path = ""
   let mut before : String? = None
   let mut i = 1
@@ -52,6 +53,22 @@ async fn main {
       before = Some(args[i + 1])
       path = args[i + 2]
       i = i + 2
+    } else if arg == "--format" {
+      if i + 1 >= args.length() {
+        usage(true)
+        @env.exit(1)
+      }
+      let value = args[i + 1]
+      let accepted = value == "auto" ||
+        @loglens.format_of_label(value) is Some(_)
+      if !accepted {
+        eprintln(
+          "loglens: unknown --format value: \{value} (expected clf, json, auto)",
+        )
+        @env.exit(1)
+      }
+      format_label = value
+      i = i + 1
     } else if arg == "--top" {
       if i + 1 >= args.length() {
         usage(true)
@@ -105,7 +122,19 @@ async fn main {
     }
     None => {
       // The conformance view needs every row, so it must not be truncated.
-      let stats = @loglens.analyze(content, if conformance { 0 } else { top_n })
+      let format = match @loglens.format_of_label(format_label) {
+        Some(selected) => selected
+        None => @loglens.detect_format(content)
+      }
+      let stats = @loglens.analyze_with(
+        content,
+        format,
+        if conformance {
+          0
+        } else {
+          top_n
+        },
+      )
       let text = if conformance {
         @loglens.conformance_view(stats)
       } else if json {

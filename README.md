@@ -25,6 +25,7 @@ MoonBit 生态里还没有对应的东西，而这类工具的难点不在"解�
 | `compare.mbt` | 可用 | 部署前后 5xx 错误率对比（basis point） |
 | `report.mbt` / `json_report.mbt` | 可用 | 文本 / JSON 双输出，JSON 转义交给 `@json` |
 | `conformance.mbt` | 可用 | 对拍视图，逐行可 diff |
+| `json_line.mbt` | 可用 | JSON-lines 日志（`--format json`）+ 格式自动识别 |
 | 流式读取、查询层、TUI | 未开始 | 见路线图 W2–W5 |
 
 ## 快速开始
@@ -37,8 +38,21 @@ moon test --target native
 moon run cmd/main --target native -- examples/access.log
 moon run cmd/main --target native -- --json examples/access.log
 moon run cmd/main --target native -- --conformance examples/access.log
+moon run cmd/main --target native -- --format json examples/access.jsonl
 moon run cmd/main --target native -- --compare examples/before.log examples/after.log
 ```
+
+## 输入格式
+
+- `--format clf`（默认回退）：Common / Combined Log Format，坏行按 6 类
+  `LineIssue` 归类。
+- `--format json`：每行一个 JSON 对象，字段名取两套常见 nginx 布局的并集——
+  地址 `host` / `remote_addr` / `client_ip`，状态 `status`，字节
+  `bytes` / `body_bytes_sent`（缺省 0，`"-"` 也算 0），路径 `path` /
+  `request_uri` / `uri`（缺省 `-`），时间 `time` / `timestamp` /
+  `time_iso8601`（ISO-8601 或裸 `HH:MM:SS`，取小时、不换算时区）。
+  缺 `host` 或 `status`、状态越界、字节非法都归为坏行并给出原因。
+- `--format auto`（默认）：按首个非空行的首个字符判断，`{` 即 JSON。
 
 ## 输出契约
 
@@ -80,7 +94,8 @@ moon run cmd/main --target native -- --compare examples/before.log examples/afte
 ## 已知边界
 
 - 一次只读一个文件，整文件进内存；流式与 `--follow` 在 W2。
-- 只支持 CLF / Combined；nginx error、JSON lines、Caddy、Traefik 在 W2。
+- 支持 CLF / Combined 与 JSON lines（`--format`）；nginx error、Caddy、
+  Traefik 在 W2 余下部分。
 - `unique_visitors` 定义为去重客户端地址，goaccess 用的是 (IP, date, UA)。
 - 静态资源用 30 个扩展名的子集，不是 goaccess 的完整 MIME 表。
 - 按小时的桶按日志里 `[date]` 原样统计，不做时区换算。
@@ -94,7 +109,7 @@ moon run cmd/main --target native -- --compare examples/before.log examples/afte
 | 周 | 目标 |
 | --- | --- |
 | W1 | 内核重构、三个缺陷、对拍骨架、CI 门禁（本轮） |
-| W2 | 流式读取 + 多格式（CLF/Combined/JSON lines/nginx error）+ gzip |
+| W2 | 流式读取 + 多格式：JSON lines 已完成（`--format json`），剩余流式读取、nginx error、gzip |
 | W3 | 查询层 v0：过滤、分组、时间桶、Top-k |
 | W4 | goaccess 全字段对拍 + 1 GB 性能基准 |
 | W5 | TUI 实时面板（或 wasm + HTTP 仪表盘） |

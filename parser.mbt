@@ -29,6 +29,14 @@ pub enum LineIssue {
   ShortSuffix
   BadStatus
   BadBytes
+  /// The line is not a JSON object (JSON-lines dialect only).
+  JsonSyntax
+  /// A required JSON field (`host` / `status`) is missing or not a scalar.
+  JsonMissingField
+  /// A JSON `status` is present but not a number in 100-599.
+  JsonBadStatus
+  /// A JSON byte count is present but not a non-negative integer.
+  JsonBadBytes
 }
 
 ///|
@@ -50,6 +58,10 @@ pub fn issue_label(issue : LineIssue) -> String {
     ShortSuffix => "short-suffix"
     BadStatus => "bad-status"
     BadBytes => "bad-bytes"
+    JsonSyntax => "json-syntax"
+    JsonMissingField => "json-missing-field"
+    JsonBadStatus => "json-bad-status"
+    JsonBadBytes => "json-bad-bytes"
   }
 }
 
