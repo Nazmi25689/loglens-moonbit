@@ -10,6 +10,10 @@ pub struct LogEntry {
   protocol : String
   status : Int32
   bytes : Int64
+  /// Hour of day (0-23) from the [date] field, as written in the log
+  /// (no timezone conversion). None when the timestamp is missing or
+  /// unparseable; such lines still count in every other statistic.
+  hour : Int32?
 }
 
 ///|
@@ -76,6 +80,51 @@ fn split_fields(text : String) -> Array[String] {
 }
 
 ///|
+/// Extract the hour from a `[07/Dec/2026:10:00:01 +0800]` timestamp in
+/// the part of the line before the quoted request. Returns None when the
+/// bracketed timestamp or its HH:MM:SS time is missing or invalid.
+fn parse_hour(prefix_text : String) -> Int32? {
+  let open = match prefix_text.find("[") {
+    Some(index) => index
+    None => return None
+  }
+  let rest = prefix_text[open + 1:].to_owned()
+  let close = match rest.find("]") {
+    Some(index) => index
+    None => return None
+  }
+  let stamp = rest[:close].to_owned()
+  // stamp is dd/Mon/yyyy:HH:MM:SS plus an optional zone offset.
+  let colon = match stamp.find(":") {
+    Some(index) => index
+    None => return None
+  }
+  let time = stamp[colon + 1:].to_owned()
+  let parts = split_fields(time.replace_all(old=":", new=" "))
+  if parts.length() < 3 {
+    return None
+  }
+  let hour = match parse_non_negative_int(parts[0]) {
+    Some(value) => value
+    None => return None
+  }
+  let minute = match parse_non_negative_int(parts[1]) {
+    Some(value) => value
+    None => return None
+  }
+  // Seconds may carry the zone offset as a separate field; parts[2] is
+  // the bare seconds value.
+  let second = match parse_non_negative_int(parts[2]) {
+    Some(value) => value
+    None => return None
+  }
+  if hour > 23 || minute > 59 || second > 60 {
+    return None
+  }
+  Some(hour)
+}
+
+///|
 /// Parse one log line. Returns None when the line is malformed.
 pub fn parse_line(raw_line : String) -> LogEntry? {
   let mut line = raw_line
@@ -104,8 +153,8 @@ pub fn parse_line(raw_line : String) -> LogEntry? {
     return None
   }
   let status = match parse_non_negative_int(suffix[0]) {
-    Some(value) => value
-    None => return None
+    Some(value) if value >= 100 && value <= 599 => value
+    _ => return None
   }
   let bytes : Int64 = if suffix[1] == "-" {
     0L
@@ -115,16 +164,31 @@ pub fn parse_line(raw_line : String) -> LogEntry? {
       None => return None
     }
   }
+  // A path may contain unescaped spaces; when the last request field is
+  // an HTTP protocol token, everything between method and protocol is
+  // the path.
+  let has_protocol = request.length() >= 3 &&
+    request[request.length() - 1].has_prefix("HTTP/")
+  let path_end = if has_protocol {
+    request.length() - 1
+  } else {
+    request.length()
+  }
+  let mut path = request[1]
+  for i in 2..<path_end {
+    path = path + " " + request[i]
+  }
   Some({
     ip: prefix[0],
     http_method: request[0],
-    path: request[1],
-    protocol: if request.length() >= 3 {
-      request[2]
+    path,
+    protocol: if has_protocol {
+      request[request.length() - 1]
     } else {
       ""
     },
     status,
     bytes,
+    hour: parse_hour(line[:first_quote].to_owned()),
   })
 }

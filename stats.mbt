@@ -11,6 +11,9 @@ pub struct Stats {
   status_counts : Array[(String, Int32)]
   top_paths : Array[(String, Int32)]
   top_ips : Array[(String, Int32)]
+  /// (hour, requests, errors 4xx+) per hour of day present in the log,
+  /// sorted by hour. Lines without a parseable timestamp are excluded.
+  hourly : Array[(Int32, Int32, Int32)]
 }
 
 ///|
@@ -59,6 +62,7 @@ pub fn analyze(content : String, top_n : Int32) -> Stats {
   let status_counts : Map[String, Int32] = Map([])
   let path_counts : Map[String, Int32] = Map([])
   let ip_counts : Map[String, Int32] = Map([])
+  let hour_counts : Map[Int32, (Int32, Int32)] = Map([])
   let mut total = 0
   let mut malformed = 0
   let mut total_bytes : Int64 = 0L
@@ -75,11 +79,22 @@ pub fn analyze(content : String, top_n : Int32) -> Stats {
         if entry.status >= 400 {
           error_count = error_count + 1
         }
+        if entry.hour is Some(hour) {
+          let (requests, errors) = hour_counts.get_or_default(hour, (0, 0))
+          let error_inc = if entry.status >= 400 { 1 } else { 0 }
+          hour_counts.set(hour, (requests + 1, errors + error_inc))
+        }
         bump(status_counts, entry.status.to_string())
         bump(path_counts, entry.path)
         bump(ip_counts, entry.ip)
       }
       None => malformed = malformed + 1
+    }
+  }
+  let hourly : Array[(Int32, Int32, Int32)] = []
+  for hour in 0..<24 {
+    if hour_counts.get(hour) is Some((requests, errors)) {
+      hourly.push((hour, requests, errors))
     }
   }
   {
@@ -92,5 +107,6 @@ pub fn analyze(content : String, top_n : Int32) -> Stats {
     status_counts: sorted_counts(status_counts, 0),
     top_paths: sorted_counts(path_counts, top_n),
     top_ips: sorted_counts(ip_counts, top_n),
+    hourly,
   }
 }

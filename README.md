@@ -2,8 +2,8 @@
 
 A Common Log Format analyzer written in [MoonBit](https://www.moonbitlang.com/).
 It reads a web server access log and reports request totals, malformed lines,
-unique IPs/paths, error rate, traffic bytes, status-code distribution,
-top paths and top source IPs, as text or JSON.
+unique IPs/paths, error rate, traffic bytes, per-hour request/error counts,
+status-code distribution, top paths and top source IPs, as text or JSON.
 
 LogLens can also compare two access-log snapshots to identify request paths
 whose HTTP 5xx rate increased after a deployment.
@@ -61,7 +61,14 @@ Common Log Format, one request per line:
 192.168.1.10 - - [07/Dec/2026:10:00:01 +0800] "GET /index.html HTTP/1.1" 200 2326
 ```
 
-Combined-format trailing fields (referer, user agent) are tolerated.
+Combined-format trailing fields (referer, user agent) are tolerated, as
+are IPv6 hosts and paths containing unescaped spaces. Status codes
+outside 100-599 make the line malformed. The hourly section counts
+requests and 4xx+ errors per hour of day taken from the `[date]` field
+as written (no timezone conversion); lines whose timestamp is missing
+or invalid still count everywhere else but are excluded from the hourly
+counts. In JSON this is the `hourly` array of
+`{"hour":H,"requests":N,"errors":M}` objects.
 A `-` byte count is treated as 0. Byte counts and total traffic use 64-bit
 integers, so totals above 2 GiB are reported correctly; a byte count that
 would overflow 64 bits makes the line malformed. Blank lines are skipped;

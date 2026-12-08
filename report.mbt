@@ -25,7 +25,7 @@ fn append_rows(
 }
 
 ///|
-/// Human-readable report: totals, traffic, status distribution,
+/// Human-readable report: totals, traffic, hourly counts, status distribution,
 /// top paths and top source IPs.
 pub fn text_report(stats : Stats) -> String {
   let lines : Array[String] = []
@@ -45,6 +45,15 @@ pub fn text_report(stats : Stats) -> String {
     stats.total_bytes / stats.total.to_int64()
   }
   lines.push("avg bytes/req: \{average}")
+  lines.push("")
+  lines.push("hourly (hour requests errors):")
+  if stats.hourly.length() == 0 {
+    lines.push("  (none)")
+  }
+  for row in stats.hourly {
+    let hour = if row.0 < 10 { "0\{row.0}" } else { "\{row.0}" }
+    lines.push("  \{hour}:00  \{row.1}  \{row.2}")
+  }
   append_rows(lines, "status distribution:", stats.status_counts, stats.total)
   append_rows(lines, "top paths:", stats.top_paths, stats.total)
   append_rows(lines, "top source IPs:", stats.top_ips, stats.total)

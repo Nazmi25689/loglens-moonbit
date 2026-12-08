@@ -80,3 +80,51 @@ test "byte counts above 2 GiB parse as Int64" {
     content="true",
   )
 }
+
+///|
+test "hour is extracted from the timestamp" {
+  let entry = parse_line(
+    "10.0.0.1 - - [07/Dec/2026:23:59:58 +0800] \"GET / HTTP/1.1\" 200 12",
+  )
+  match entry {
+    Some(e) => inspect(e.hour.unwrap_or(-1), content="23")
+    None => panic()
+  }
+  // Missing or invalid timestamps keep the line, with no hour.
+  let no_stamp = parse_line("10.0.0.1 - - \"GET / HTTP/1.1\" 200 12")
+  match no_stamp {
+    Some(e) => inspect(e.hour is None, content="true")
+    None => panic()
+  }
+  let bad_stamp = parse_line(
+    "10.0.0.1 - - [07/Dec/2026:25:00:00 +0800] \"GET / HTTP/1.1\" 200 12",
+  )
+  match bad_stamp {
+    Some(e) => inspect(e.hour is None, content="true")
+    None => panic()
+  }
+}
+
+///|
+test "ipv6 host, combined fields and spaced path" {
+  let entry = parse_line(
+    "2001:db8::1 - - [07/Dec/2026:09:00:00 +0800] \"GET /my file.html HTTP/1.1\" 200 42 \"-\" \"curl/8.0\"",
+  )
+  match entry {
+    Some(e) => {
+      inspect(e.ip, content="2001:db8::1")
+      inspect(e.path, content="/my file.html")
+      inspect(e.protocol, content="HTTP/1.1")
+      inspect(e.hour.unwrap_or(-1), content="9")
+    }
+    None => panic()
+  }
+  // Out-of-range status codes are malformed.
+  inspect(
+    parse_line(
+      "10.0.0.1 - - [07/Dec/2026:10:00:00 +0800] \"GET / HTTP/1.1\" 999 12",
+    )
+    is None,
+    content="true",
+  )
+}

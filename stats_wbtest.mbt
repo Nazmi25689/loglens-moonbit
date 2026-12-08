@@ -54,3 +54,27 @@ test "total traffic above 2 GiB does not overflow" {
     content="true",
   )
 }
+
+///|
+test "hourly counts requests and errors per hour" {
+  let log =
+    #|10.0.0.1 - - [07/Dec/2026:09:15:00 +0800] "GET /a HTTP/1.1" 200 10
+    #|10.0.0.1 - - [07/Dec/2026:10:15:00 +0800] "GET /a HTTP/1.1" 404 10
+    #|10.0.0.1 - - [07/Dec/2026:10:45:00 +0800] "GET /b HTTP/1.1" 500 10
+    #|10.0.0.1 - - "GET /c HTTP/1.1" 200 10
+  let stats = analyze(log, 10)
+  inspect(stats.total, content="4")
+  inspect(stats.hourly.length(), content="2")
+  inspect(stats.hourly[0].0, content="9")
+  inspect(stats.hourly[0].1, content="1")
+  inspect(stats.hourly[0].2, content="0")
+  inspect(stats.hourly[1].0, content="10")
+  inspect(stats.hourly[1].1, content="2")
+  inspect(stats.hourly[1].2, content="2")
+  inspect(
+    json_report(stats).contains(
+      "\"hourly\":[{\"hour\":9,\"requests\":1,\"errors\":0},{\"hour\":10,\"requests\":2,\"errors\":2}]",
+    ),
+    content="true",
+  )
+}
