@@ -1,68 +1,81 @@
 ///|
+/// Percentage with one decimal, truncated towards zero.
+///
+/// The multiplication happens in Int64 on purpose: `count * 1000` fits Int32
+/// only up to ~2.1M, and a 2 GiB access log reaches that. The old Int32 form
+/// printed `-99.-9%` at 2,147,484 requests.
 fn percent(count : Int32, total : Int32) -> String {
-  if total == 0 {
+  if total <= 0 {
     return "0.0%"
   }
-  let tenths = count * 1000 / total
-  "\{tenths / 10}.\{tenths % 10}%"
+  let tenths = count.to_int64() * 1000L / total.to_int64()
+  "\{tenths / 10L}.\{tenths % 10L}%"
 }
 
 ///|
 fn append_rows(
-  lines : Array[String],
+  out : StringBuilder,
   title : String,
   rows : Array[(String, Int32)],
   total : Int32,
 ) -> Unit {
-  lines.push("")
-  lines.push(title)
+  out.write_string("\n")
+  out.write_string(title)
+  out.write_string("\n")
   if rows.length() == 0 {
-    lines.push("  (none)")
+    out.write_string("  (none)\n")
   }
   for row in rows {
-    lines.push("  \{row.0}  \{row.1}  (\{percent(row.1, total)})")
+    out.write_string("  \{row.0}  \{row.1}  (\{percent(row.1, total)})\n")
   }
 }
 
 ///|
-/// Human-readable report: totals, traffic, hourly counts, status distribution,
-/// top paths and top source IPs.
+/// Human-readable report: totals, traffic, hourly counts, status
+/// distribution, top paths, top source IPs, and malformed-line diagnostics.
 pub fn text_report(stats : Stats) -> String {
-  let lines : Array[String] = []
-  lines.push("loglens report")
-  lines.push("==============")
-  lines.push("requests:      \{stats.total}")
-  lines.push("malformed:     \{stats.malformed}")
-  lines.push("unique IPs:    \{stats.unique_ips}")
-  lines.push("unique paths:  \{stats.unique_paths}")
-  lines.push(
-    "errors (4xx+): \{stats.error_count} (\{percent(stats.error_count, stats.total)})",
+  let out = StringBuilder()
+  out.write_string("loglens report\n")
+  out.write_string("==============\n")
+  out.write_string("requests:        \{stats.total}\n")
+  out.write_string("malformed:       \{stats.malformed}\n")
+  out.write_string("unique IPs:      \{stats.unique_ips}\n")
+  out.write_string("unique paths:    \{stats.unique_paths}\n")
+  out.write_string(
+    "errors (4xx+):   \{stats.error_count} (\{percent(stats.error_count, stats.total)})\n",
   )
-  lines.push("traffic bytes: \{stats.total_bytes}")
+  out.write_string("not found (404): \{stats.not_found}\n")
+  out.write_string("static requests: \{stats.static_requests}\n")
+  out.write_string("traffic bytes:   \{stats.total_bytes}\n")
   let average : Int64 = if stats.total == 0 {
     0L
   } else {
     stats.total_bytes / stats.total.to_int64()
   }
-  lines.push("avg bytes/req: \{average}")
-  lines.push("")
-  lines.push("hourly (hour requests errors):")
+  out.write_string("avg bytes/req:   \{average}\n")
+  out.write_string("\nhourly (hour requests errors):\n")
   if stats.hourly.length() == 0 {
-    lines.push("  (none)")
+    out.write_string("  (none)\n")
   }
   for row in stats.hourly {
     let hour = if row.0 < 10 { "0\{row.0}" } else { "\{row.0}" }
-    lines.push("  \{hour}:00  \{row.1}  \{row.2}")
+    out.write_string("  \{hour}:00  \{row.1}  \{row.2}\n")
   }
-  append_rows(lines, "status distribution:", stats.status_counts, stats.total)
-  append_rows(lines, "top paths:", stats.top_paths, stats.total)
-  append_rows(lines, "top source IPs:", stats.top_ips, stats.total)
-  let mut out = ""
-  for i in 0..<lines.length() {
-    if i > 0 {
-      out = out + "\n"
+  append_rows(out, "status distribution:", stats.status_counts, stats.total)
+  append_rows(out, "top paths:", stats.top_paths, stats.total)
+  append_rows(out, "top source IPs:", stats.top_ips, stats.total)
+  if stats.issues.length() > 0 {
+    out.write_string("\nmalformed by reason:\n")
+    for row in stats.issues {
+      out.write_string("  \{row.0}  \{row.1}\n")
     }
-    out = out + lines[i]
   }
-  out
+  // Drop the trailing newline so the report ends exactly at the last line.
+  let text = out.to_string()
+  let end = if text.has_suffix("\n") {
+    text.length() - 1
+  } else {
+    text.length()
+  }
+  text[:end].to_owned()
 }

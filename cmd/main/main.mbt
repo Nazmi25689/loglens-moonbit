@@ -1,9 +1,11 @@
 ///|
 fn usage(to_stderr : Bool) -> Unit {
   let lines = [
-    "loglens - Common Log Format analyzer", "usage: moon run cmd/main --target native -- [--json] [--top N] <access.log>",
-    "       moon run cmd/main --target native -- [--json] [--top N] --compare <before.log> <after.log>",
-    "  --json    output JSON instead of text", "  --top N   rows in rankings or comparison (default 10; 0 shows all)",
+    "loglens - Common Log Format analyzer (MoonBit)", "usage: loglens [--json] [--top N] [--conformance] <access.log>",
+    "       loglens [--json] [--top N] --compare <before.log> <after.log>", "", "  --json          machine-readable report instead of the text report",
+    "  --top N         rows shown in rankings and comparisons (default 10; 0 = all)",
+    "  --conformance   print the canonical metric view used by conformance diffs",
+    "  -h, --help      show this help", "  --version       print the version",
   ]
   for line in lines {
     if to_stderr {
@@ -15,31 +17,39 @@ fn usage(to_stderr : Bool) -> Unit {
 }
 
 ///|
-/// Report a CLI error on stderr (keeping stdout clean, e.g. for --json)
-/// and exit non-zero so scripts do not treat failure as success.
-fn[T] fail(message : String) -> T {
-  eprintln(message)
-  @env.exit(1)
+/// Read a whole file, or report the path on stderr and exit non-zero.
+/// Keeping stdout clean is what makes `--json | jq` safe in scripts.
+async fn read_or_exit(path : String) -> String {
+  @fs.read_text(path) catch {
+    _ => {
+      eprintln("loglens: cannot read file: \{path}")
+      @env.exit(1)
+      ""
+    }
+  }
 }
 
 ///|
-fn main {
+async fn main {
   let args = @env.args()
   let mut json = false
+  let mut conformance = false
   let mut top_n = 10
   let mut path = ""
-  let mut before_path : String? = None
+  let mut before : String? = None
   let mut i = 1
   while i < args.length() {
     let arg = args[i]
     if arg == "--json" {
       json = true
+    } else if arg == "--conformance" {
+      conformance = true
     } else if arg == "--compare" {
       if path != "" || i + 2 >= args.length() {
         usage(true)
         @env.exit(1)
       }
-      before_path = Some(args[i + 1])
+      before = Some(args[i + 1])
       path = args[i + 2]
       i = i + 2
     } else if arg == "--top" {
@@ -49,17 +59,23 @@ fn main {
       }
       match @loglens.parse_non_negative_int(args[i + 1]) {
         Some(value) => top_n = value
-        None => fail("invalid --top value: \{args[i + 1]}")
+        None => {
+          eprintln("loglens: invalid --top value: \{args[i + 1]}")
+          @env.exit(1)
+        }
       }
       i = i + 1
     } else if arg == "-h" || arg == "--help" {
       usage(false)
       return
+    } else if arg == "--version" {
+      println("loglens 0.2.0")
+      return
+    } else if arg.has_prefix("-") && arg != "-" {
+      eprintln("loglens: unknown option: \{arg}")
+      usage(true)
+      @env.exit(1)
     } else {
-      if before_path is Some(_) {
-        usage(true)
-        @env.exit(1)
-      }
       path = arg
     }
     i = i + 1
@@ -68,27 +84,36 @@ fn main {
     usage(true)
     @env.exit(1)
   }
-  let content = @fs.read_file_to_string(path) catch {
-    _ => fail("cannot read file: \{path}")
+  if conformance && before is Some(_) {
+    eprintln("loglens: --conformance cannot be combined with --compare")
+    @env.exit(1)
   }
-  if before_path is Some(baseline) {
-    let before = @fs.read_file_to_string(baseline) catch {
-      _ => fail("cannot read file: \{baseline}")
-    }
-    let comparison = @loglens.compare_logs(before, content, top_n)
-    println(
-      if json {
+  let content = read_or_exit(path)
+  match before {
+    Some(baseline) => {
+      let comparison = @loglens.compare_logs(
+        read_or_exit(baseline),
+        content,
+        top_n,
+      )
+      let text = if json {
         @loglens.json_comparison(comparison)
       } else {
         @loglens.text_comparison(comparison)
-      },
-    )
-    return
-  }
-  let stats = @loglens.analyze(content, top_n)
-  if json {
-    println(@loglens.json_report(stats))
-  } else {
-    println(@loglens.text_report(stats))
+      }
+      println(text)
+    }
+    None => {
+      // The conformance view needs every row, so it must not be truncated.
+      let stats = @loglens.analyze(content, if conformance { 0 } else { top_n })
+      let text = if conformance {
+        @loglens.conformance_view(stats)
+      } else if json {
+        @loglens.json_report(stats)
+      } else {
+        @loglens.text_report(stats)
+      }
+      println(text)
+    }
   }
 }

@@ -1,0 +1,98 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Nazmi25689/loglens"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn analyze(String, Int32) -> Stats
+
+pub fn classify_line(String) -> LineResult
+
+pub fn compare_logs(String, String, Int32) -> Comparison
+
+pub fn conformance_view(Stats) -> String
+
+pub fn is_static_path(String) -> Bool
+
+pub fn issue_label(LineIssue) -> String
+
+pub fn json_comparison(Comparison) -> String
+
+pub fn json_report(Stats) -> String
+
+pub fn parse_line(String) -> LogEntry?
+
+pub fn parse_non_negative_int(String) -> Int32?
+
+pub fn parse_non_negative_int64(String) -> Int64?
+
+pub fn text_comparison(Comparison) -> String
+
+pub fn text_report(Stats) -> String
+
+// Errors
+
+// Types and methods
+pub struct Comparison {
+  rows : Array[PathComparison]
+  before_malformed : Int32
+  after_malformed : Int32
+}
+
+pub enum LineIssue {
+  MissingQuote
+  EmptyPrefix
+  ShortRequest
+  ShortSuffix
+  BadStatus
+  BadBytes
+}
+
+pub enum LineResult {
+  Parsed(LogEntry)
+  Blank
+  Malformed(LineIssue)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct LogEntry {
+  ip : String
+  http_method : String
+  path : String
+  protocol : String
+  status : Int32
+  bytes : Int64
+  hour : Int32?
+}
+
+pub struct PathComparison {
+  path : String
+  before_requests : Int32
+  before_errors : Int32
+  after_requests : Int32
+  after_errors : Int32
+  change_bps : Int32?
+}
+
+#derive(@debug.Debug)
+pub struct Stats {
+  total : Int32
+  malformed : Int32
+  total_bytes : Int64
+  error_count : Int32
+  not_found : Int32
+  static_requests : Int32
+  unique_ips : Int32
+  unique_paths : Int32
+  status_counts : Array[(String, Int32)]
+  top_paths : Array[(String, Int32)]
+  top_ips : Array[(String, Int32)]
+  hourly : Array[(Int32, Int32, Int32)]
+  issues : Array[(String, Int32)]
+}
+
+// Type aliases
+
+// Traits

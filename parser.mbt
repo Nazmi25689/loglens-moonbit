@@ -17,6 +17,43 @@ pub struct LogEntry {
 }
 
 ///|
+/// Why a non-blank line could not be parsed.
+///
+/// The category is part of the public contract: `--json` reports a per-reason
+/// breakdown so a malformed log can be diagnosed without re-reading it, and
+/// conformance runs assert the category, not just "it failed".
+pub enum LineIssue {
+  MissingQuote
+  EmptyPrefix
+  ShortRequest
+  ShortSuffix
+  BadStatus
+  BadBytes
+}
+
+///|
+/// Outcome of looking at one raw line. `Blank` keeps empty lines out of the
+/// malformed count: a trailing newline or a CRLF blank line is not data loss.
+pub enum LineResult {
+  Parsed(LogEntry)
+  Blank
+  Malformed(LineIssue)
+}
+
+///|
+/// Stable label for a `LineIssue`, used in reports and tests.
+pub fn issue_label(issue : LineIssue) -> String {
+  match issue {
+    MissingQuote => "missing-quote"
+    EmptyPrefix => "empty-prefix"
+    ShortRequest => "short-request"
+    ShortSuffix => "short-suffix"
+    BadStatus => "bad-status"
+    BadBytes => "bad-bytes"
+  }
+}
+
+///|
 fn digit_value(c : Char) -> Int32? {
   match c {
     '0' => Some(0)
@@ -58,16 +95,23 @@ pub fn parse_non_negative_int64(text : String) -> Int64? {
 }
 
 ///|
-/// Parse a non-negative decimal integer. Returns None on any other input,
-/// including values above the Int32 range.
+/// Parse a non-negative decimal integer as Int32. Returns None on any other
+/// input, including values above the Int32 range.
 pub fn parse_non_negative_int(text : String) -> Int32? {
   match parse_non_negative_int64(text) {
-    Some(value) if value <= 2147483647L => Some(value.to_int())
-    _ => None
+    Some(value) =>
+      if value <= 2147483647L {
+        Some(value.to_int())
+      } else {
+        None
+      }
+    None => None
   }
 }
 
 ///|
+/// Split on single spaces and drop empty fields, so runs of spaces are
+/// tolerated and a field is never the empty string.
 fn split_fields(text : String) -> Array[String] {
   let fields : Array[String] = []
   for part in text.split(" ") {
@@ -80,8 +124,8 @@ fn split_fields(text : String) -> Array[String] {
 }
 
 ///|
-/// Extract the hour from a `[07/Dec/2026:10:00:01 +0800]` timestamp in
-/// the part of the line before the quoted request. Returns None when the
+/// Extract the hour from a `[07/Dec/2026:10:00:01 +0800]` timestamp in the
+/// part of the line before the quoted request. Returns None when the
 /// bracketed timestamp or its HH:MM:SS time is missing or invalid.
 fn parse_hour(prefix_text : String) -> Int32? {
   let open = match prefix_text.find("[") {
@@ -94,7 +138,9 @@ fn parse_hour(prefix_text : String) -> Int32? {
     None => return None
   }
   let stamp = rest[:close].to_owned()
-  // stamp is dd/Mon/yyyy:HH:MM:SS plus an optional zone offset.
+  // stamp is dd/Mon/yyyy:HH:MM:SS plus an optional zone offset. The first
+  // colon of the stamp always separates the date from the time, because
+  // dd/Mon/yyyy contains no colon.
   let colon = match stamp.find(":") {
     Some(index) => index
     None => return None
@@ -112,12 +158,13 @@ fn parse_hour(prefix_text : String) -> Int32? {
     Some(value) => value
     None => return None
   }
-  // Seconds may carry the zone offset as a separate field; parts[2] is
-  // the bare seconds value.
+  // Seconds may carry the zone offset as a separate field; parts[2] is the
+  // bare seconds value.
   let second = match parse_non_negative_int(parts[2]) {
     Some(value) => value
     None => return None
   }
+  // 60 is allowed for leap seconds; 61 is not.
   if hour > 23 || minute > 59 || second > 60 {
     return None
   }
@@ -125,48 +172,56 @@ fn parse_hour(prefix_text : String) -> Int32? {
 }
 
 ///|
-/// Parse one log line. Returns None when the line is malformed.
-pub fn parse_line(raw_line : String) -> LogEntry? {
+/// Classify one raw line. The returned `LineIssue` is the diagnostic; callers
+/// that only need "parsed or not" should use `parse_line`.
+pub fn classify_line(raw_line : String) -> LineResult {
   let mut line = raw_line
   if line.has_suffix("\r") {
     line = line[:line.length() - 1].to_owned()
   }
+  if line.length() == 0 {
+    return Blank
+  }
   let first_quote = match line.find("\"") {
     Some(index) => index
-    None => return None
+    None => return Malformed(MissingQuote)
   }
   let rest = line[first_quote + 1:].to_owned()
   let second_quote = match rest.find("\"") {
     Some(index) => index
-    None => return None
+    None => return Malformed(MissingQuote)
   }
   let prefix = split_fields(line[:first_quote].to_owned())
   if prefix.length() == 0 {
-    return None
+    return Malformed(EmptyPrefix)
   }
   let request = split_fields(rest[:second_quote].to_owned())
   if request.length() < 2 {
-    return None
+    return Malformed(ShortRequest)
   }
   let suffix = split_fields(rest[second_quote + 1:].to_owned())
   if suffix.length() < 2 {
-    return None
+    return Malformed(ShortSuffix)
   }
   let status = match parse_non_negative_int(suffix[0]) {
-    Some(value) if value >= 100 && value <= 599 => value
-    _ => return None
+    Some(value) =>
+      if value >= 100 && value <= 599 {
+        value
+      } else {
+        return Malformed(BadStatus)
+      }
+    None => return Malformed(BadStatus)
   }
   let bytes : Int64 = if suffix[1] == "-" {
     0L
   } else {
     match parse_non_negative_int64(suffix[1]) {
       Some(value) => value
-      None => return None
+      None => return Malformed(BadBytes)
     }
   }
-  // A path may contain unescaped spaces; when the last request field is
-  // an HTTP protocol token, everything between method and protocol is
-  // the path.
+  // A path may contain unescaped spaces; when the last request field is an
+  // HTTP protocol token, everything between method and protocol is the path.
   let has_protocol = request.length() >= 3 &&
     request[request.length() - 1].has_prefix("HTTP/")
   let path_end = if has_protocol {
@@ -178,7 +233,7 @@ pub fn parse_line(raw_line : String) -> LogEntry? {
   for i in 2..<path_end {
     path = path + " " + request[i]
   }
-  Some({
+  Parsed({
     ip: prefix[0],
     http_method: request[0],
     path,
@@ -191,4 +246,13 @@ pub fn parse_line(raw_line : String) -> LogEntry? {
     bytes,
     hour: parse_hour(line[:first_quote].to_owned()),
   })
+}
+
+///|
+/// Parse one log line. Returns None when the line is blank or malformed.
+pub fn parse_line(raw_line : String) -> LogEntry? {
+  match classify_line(raw_line) {
+    Parsed(entry) => Some(entry)
+    _ => None
+  }
 }

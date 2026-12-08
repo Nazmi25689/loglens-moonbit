@@ -1,6 +1,6 @@
 name = "Nazmi25689/loglens"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.md"
 
@@ -8,12 +8,8 @@ repository = "https://github.com/Nazmi25689/loglens-moonbit"
 
 license = "MIT"
 
-keywords = [ "log", "cli", "analytics" ]
+keywords = [ "log", "cli", "analytics", "observability" ]
 
 preferred_target = "native"
 
-description = "Common Log Format analyzer written in MoonBit"
-
-import {
-  "moonbitlang/x@0.5.10",
-}
+description = "LogLens: a Common Log Format analyzer and log query toolkit written in MoonBit"

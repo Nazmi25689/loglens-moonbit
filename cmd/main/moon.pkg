@@ -1,7 +1,14 @@
 import {
   "Nazmi25689/loglens",
+  "moonbitlang/core/async/fs",
   "moonbitlang/core/env",
-  "moonbitlang/x/fs",
 }
+
+// The analysis core is target-agnostic, but the CLI reads files and the
+// environment, so it is native-only by design. Keeping this declared means
+// `moon test --target wasm-gc` still builds and tests the library, which is
+// exactly the portability claim we want to keep honest.
+
+supported_targets = "+native"
 
 pkgtype(kind: "executable")

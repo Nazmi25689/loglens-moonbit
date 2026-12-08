@@ -1,7 +1,20 @@
 ///|
+/// One row of the deployment comparison.
+pub struct PathComparison {
+  path : String
+  before_requests : Int32
+  before_errors : Int32
+  after_requests : Int32
+  after_errors : Int32
+  /// Change in 5xx rate, in basis points (1/100 of a percent). None when the
+  /// path has traffic on only one side, because there is no rate to change.
+  change_bps : Int32?
+}
+
+///|
 /// Result of comparing two logs: per-path rows plus how many malformed
-/// (unparseable, non-blank) lines each side contained, so missing data
-/// is visible instead of silently dropped.
+/// (unparseable, non-blank) lines each side contained, so missing data is
+/// visible instead of silently dropped.
 pub struct Comparison {
   rows : Array[PathComparison]
   before_malformed : Int32
@@ -9,32 +22,15 @@ pub struct Comparison {
 }
 
 ///|
-pub struct PathComparison {
-  path : String
-  before_requests : Int32
-  before_errors : Int32
-  after_requests : Int32
-  after_errors : Int32
-  change_bps : Int32?
-}
-
-///|
 fn path_error_counts(content : String) -> (Map[String, (Int32, Int32)], Int32) {
   let counts : Map[String, (Int32, Int32)] = Map([])
   let mut malformed = 0
   for raw in content.split("\n") {
-    let line = raw.to_owned()
-    if line.length() == 0 || line == "\r" {
-      continue
-    }
-    match parse_line(line) {
-      Some(entry) => {
+    match classify_line(raw.to_owned()) {
+      Parsed(entry) => {
         // Group by endpoint: strip the query string so /api?id=1 and
         // /api?id=2 count as the same path.
-        let path = match entry.path.find("?") {
-          Some(index) => entry.path[:index].to_owned()
-          None => entry.path
-        }
+        let path = strip_query(entry.path)
         let (requests, errors) = counts.get_or_default(path, (0, 0))
         let server_error = if entry.status >= 500 && entry.status < 600 {
           1
@@ -43,20 +39,23 @@ fn path_error_counts(content : String) -> (Map[String, (Int32, Int32)], Int32) {
         }
         counts.set(path, (requests + 1, errors + server_error))
       }
-      None => malformed = malformed + 1
+      Blank => ()
+      Malformed(_) => malformed += 1
     }
   }
   (counts, malformed)
 }
 
 ///|
+/// 5xx rate in basis points, truncated.
 fn rate_bps(errors : Int32, requests : Int32) -> Int32 {
   (errors.to_int64() * 10000L / requests.to_int64()).to_int()
 }
 
 ///|
-/// Compare paths (query strings stripped) and put paths observed in
-/// both logs first.
+/// Compare paths (query strings stripped). Rows with traffic on both sides
+/// are ranked by the change in 5xx rate, largest increase first; one-sided
+/// paths follow, ordered by path.
 pub fn compare_logs(
   before : String,
   after : String,
@@ -94,7 +93,8 @@ pub fn compare_logs(
     })
   }
   rows.sort_by(fn(a, b) {
-    // A comparable rate change can never be smaller than -10000 bps.
+    // A comparable rate change can never be smaller than -10000 bps, so
+    // -10001 is a safe "sort last" sentinel for one-sided paths.
     let left = a.change_bps.unwrap_or(-10001)
     let right = b.change_bps.unwrap_or(-10001)
     if left == right {
@@ -103,8 +103,9 @@ pub fn compare_logs(
       right - left
     }
   })
-  let kept = if top_n > 0 && rows.length() > top_n {
-    rows[:top_n].to_owned()
+  let keep = top_n.to_int()
+  let kept = if keep > 0 && rows.length() > keep {
+    rows[:keep].to_owned()
   } else {
     rows
   }
@@ -114,13 +115,16 @@ pub fn compare_logs(
 ///|
 pub fn text_comparison(comparison : Comparison) -> String {
   let out = StringBuilder()
+  out.write_string("loglens 5xx comparison (errors/requests)\n")
   out.write_string(
-    "loglens 5xx comparison (errors/requests)\nmalformed lines: before=\{comparison.before_malformed} after=\{comparison.after_malformed}\npath\tbefore\tafter\tchange (bps)",
+    "malformed lines: before=\{comparison.before_malformed} after=\{comparison.after_malformed}\n",
   )
+  out.write_string("path\tbefore\tafter\tchange (bps)")
   for row in comparison.rows {
-    let change = row.change_bps
-      .map(fn(value) { value.to_string() })
-      .unwrap_or("n/a")
+    let change = match row.change_bps {
+      Some(value) => value.to_string()
+      None => "n/a"
+    }
     out.write_string(
       "\n\{row.path}\t\{row.before_errors}/\{row.before_requests}\t\{row.after_errors}/\{row.after_requests}\t\{change}",
     )
@@ -129,11 +133,10 @@ pub fn text_comparison(comparison : Comparison) -> String {
 }
 
 ///|
-/// JSON comparison output is a top-level array of per-path rows (the
-/// original format, kept for consumers indexing rows directly), followed
-/// by one trailing summary element carrying the per-side malformed-line
-/// counts: `{"summary":true,"before_malformed":N,"after_malformed":M}`.
-/// The summary is always present, even when there are no path rows.
+/// JSON comparison output is a top-level array of per-path rows, followed by
+/// one trailing summary element carrying the per-side malformed-line counts.
+/// The summary is always present, even when there are no path rows, so
+/// consumers can rely on `.[-1]`.
 pub fn json_comparison(comparison : Comparison) -> String {
   let out = StringBuilder()
   out.write_string("[")
@@ -141,19 +144,21 @@ pub fn json_comparison(comparison : Comparison) -> String {
     if i > 0 {
       out.write_string(",")
     }
-    let path = json_escape(row.path)
-    let change = row.change_bps
-      .map(fn(value) { value.to_string() })
-      .unwrap_or("null")
+    let change = match row.change_bps {
+      Some(value) => value.to_string()
+      None => "null"
+    }
     out.write_string(
-      "{\"path\":\"\{path}\",\"before_requests\":\{row.before_requests},\"before_errors\":\{row.before_errors},\"after_requests\":\{row.after_requests},\"after_errors\":\{row.after_errors},\"change_bps\":\{change}}",
+      "{\"path\":\"\{json_escape(row.path)}\",\"before_requests\":\{row.before_requests},\"before_errors\":\{row.before_errors},\"after_requests\":\{row.after_requests},\"after_errors\":\{row.after_errors},\"change_bps\":\{change}}",
     )
   }
   if comparison.rows.length() > 0 {
     out.write_string(",")
   }
   out.write_string(
-    "{\"summary\":true,\"before_malformed\":\{comparison.before_malformed},\"after_malformed\":\{comparison.after_malformed}}]",
+    "{\"summary\":true,\"before_malformed\":\{comparison.before_malformed},\"after_malformed\":\{comparison.after_malformed}}\n",
   )
-  out.to_string()
+  // The comparison document ends without a trailing newline.
+  let text = out.to_string()
+  text[:text.length() - 1].to_owned()
 }
