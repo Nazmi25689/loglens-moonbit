@@ -62,9 +62,12 @@ jobs:
           moon run cmd/main --target native -- --conformance examples/access.log > c2.txt
           diff c1.txt c2.txt
           head -n 7 c1.txt
-      - name: Deployment comparison
+      - name: Deployment comparison run
         run: |
           moon run cmd/main --target native -- --json --compare examples/before.log examples/after.log > comparison.json
+          cat comparison.json
+      - name: Deployment comparison assert
+        run: |
           jq -e '.[0].path == "/api/orders" and .[0].change_bps == 5000' comparison.json
           jq -e '.[-1].summary == true and .[-1].after_malformed == 0' comparison.json
       - name: Missing file exits non-zero with empty stdout
