@@ -1,4 +1,13 @@
-.DS_Store
+# MoonBit build output
 _build/
 target/
-.mooncakes/
+
+# Local conformance captures
+/ours.txt
+/theirs.txt
+/report.json
+/comparison.json
+/c1.txt
+/c2.txt
+/out.txt
+/err.txt

@@ -13,15 +13,59 @@ jobs:
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-      - name: Check and test
+      - name: Update registry
+        run: moon update
+      - name: Format gate
+        run: moon fmt --check
+      - name: Check (warnings are errors)
+        run: moon check --deny-warn
+      - name: Public API snapshot gate
         run: |
-          moon update
-          moon check --target native
-          moon test --target native
-      - name: Verify CLI examples
+          moon info
+          git diff --exit-code -- '*.mbti'
+      - name: Test on native
+        run: moon test --deny-warn --target native
+      - name: Test on wasm-gc
+        run: moon test --deny-warn --target wasm-gc
+      - name: Test on js
+        run: moon test --deny-warn --target js
+
+  cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit
         run: |
-          moon run cmd/main --target native -- examples/access.log
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Update registry
+        run: moon update
+      - name: Build
+        run: moon build --target native
+      - name: Text report
+        run: moon run cmd/main --target native -- examples/access.log
+      - name: JSON report is valid JSON with the documented totals
+        run: |
           moon run cmd/main --target native -- --json examples/access.log > report.json
-          jq -e '.total == 11 and .malformed == 1' report.json
+          jq -e '.total == 11 and .malformed == 1 and .not_found == 1' report.json
+          jq -e '.malformed_reasons == [{"key":"missing-quote","count":1}]' report.json
+      - name: Conformance view is stable across runs
+        run: |
+          moon run cmd/main --target native -- --conformance examples/access.log > c1.txt
+          moon run cmd/main --target native -- --conformance examples/access.log > c2.txt
+          diff c1.txt c2.txt
+          head -n 7 c1.txt
+      - name: Deployment comparison
+        run: |
           moon run cmd/main --target native -- --json --compare examples/before.log examples/after.log > comparison.json
-          jq -e '.[0].path == "/api/orders" and .[0].change_bps == 5000 and .[1].change_bps == 0' comparison.json
+          jq -e '.[0].path == "/api/orders" and .[0].change_bps == 5000' comparison.json
+          jq -e '.[-1].summary == true and .[-1].after_malformed == 0' comparison.json
+      - name: Missing file exits non-zero with empty stdout
+        run: |
+          set +e
+          moon run cmd/main --target native -- does-not-exist.log > out.txt 2> err.txt
+          code=$?
+          set -e
+          test "$code" -ne 0
+          test ! -s out.txt
+          grep -q "cannot read file" err.txt

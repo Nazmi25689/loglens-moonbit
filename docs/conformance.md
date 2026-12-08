@@ -1,0 +1,77 @@
+# Conformance with goaccess
+
+loglens is not a goaccess clone, but it claims the same numbers for the
+metrics below. This document is the contract: what we compare, how, and where
+we deliberately differ. Every divergence is a decision, not an accident.
+
+Reference implementation: goaccess `1.9.x` (pin the exact version in
+`bench/README.md` once the harness is wired up; do not compare against `master`).
+
+## The conformance view
+
+`loglens --conformance access.log` prints one metric per line so two
+implementations can be diffed directly:
+
+```
+total <n>
+malformed <n>
+bytes <n>
+unique_visitors <n>
+requested_files <n>
+not_found <n>
+static_requests <n>
+status <code> <hits>
+requested <path> <hits>
+host <ip> <hits>
+hour <hour> <requests> <errors4xx+>
+```
+
+Rules: scalars first in fixed order; panel sections sorted by key ascending;
+no trailing newline. Panels are never truncated, so `--conformance` always
+analyzes with `top_n = 0`.
+
+## Field mapping
+
+| conformance view | goaccess JSON | Our definition |
+| --- | --- | --- |
+| `total` | `general.valid_requests` | lines that parsed |
+| `malformed` | `general.failed_requests` | non-blank lines that did not parse |
+| `bytes` | `general.bandwidth` | sum of the CLF byte field, `-` counted as 0 |
+| `unique_visitors` | `general.unique_visitors` | distinct client address (see D1) |
+| `requested_files` | `general.requested_files` | distinct request paths, query string kept |
+| `not_found` | `panels.not_found` | responses with status 404 |
+| `static_requests` | `general.static_requests` | path extension in `is_static_path` (see D2) |
+| `status` | `panels.status_codes` | hits per status code |
+| `requested` | `panels.requests` | hits per raw path |
+| `host` | `panels.hosts` | hits per client address |
+| `hour` | `panels.visit_time` | requests and 4xx+ per hour, taken from `[date]` as written |
+
+## Known divergences
+
+| id | Divergence | Why | Status |
+| --- | --- | --- | --- |
+| D1 | goaccess counts a unique visitor as (IP, date, user agent); loglens counts distinct IPs. | The CLF-only path has no user agent, and the CLI takes one file at a time. | Open; revisit when `--combined` parsing lands |
+| D2 | `static_requests` uses a 30-extension subset, not goaccess's full MIME table. | Keeping the table small makes the classification auditable. | Open; extend per real-world demand |
+| D3 | No timezone conversion: hourly buckets use the `[date]` field as written. | An access log's zone is the operator's choice; silently converting invents data. | By design |
+| D4 | `hours` excludes lines with a missing or invalid timestamp instead of bucketing them. | Reported by `malformed` only when the whole line fails; otherwise the line still counts in every other metric. | By design |
+| D5 | `bytes` excludes headers; goaccess reports the CLF byte field too, so this should agree — listed here until the harness proves it on 20 samples. | Unverified. | Open |
+| D6 | goaccess classifies a request as `not_found` by status 404 only; we match it, but do not yet build the distinct-404 panel. | Not implemented. | Open |
+
+## Capturing a golden
+
+```bash
+# ours
+moon run cmd/main --target native -- --conformance bench/corpus/access.log \
+  > bench/golden/access.txt
+
+# theirs (write the jq mapping once the shape is verified against the pinned
+# version; the mapping itself lives in bench/jq/conformance.jq)
+goaccess bench/corpus/access.log --log-format=COMBINED --output=json \
+  > bench/golden/access.json
+jq -r -f bench/jq/conformance.jq bench/golden/access.json > /tmp/theirs.txt
+diff bench/golden/access.txt /tmp/theirs.txt
+```
+
+A diff is a bug report, not a failing build: either our number is wrong, or the
+difference belongs in the table above. Both outcomes end with a commit that
+explains which.
