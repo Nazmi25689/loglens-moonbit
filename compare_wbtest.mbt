@@ -51,6 +51,6 @@ test "compare groups query variants and reports malformed lines" {
   )
   inspect(
     json_comparison(comparison),
-    content="{\"before_malformed\":1,\"after_malformed\":2,\"paths\":[{\"path\":\"/api\",\"before_requests\":1,\"before_errors\":0,\"after_requests\":2,\"after_errors\":1,\"change_bps\":5000}]}",
+    content="[{\"path\":\"/api\",\"before_requests\":1,\"before_errors\":0,\"after_requests\":2,\"after_errors\":1,\"change_bps\":5000},{\"summary\":true,\"before_malformed\":1,\"after_malformed\":2}]",
   )
 }

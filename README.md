@@ -46,8 +46,9 @@ The comparison groups requests by path with the query string stripped, so
 counts HTTP statuses 500–599 as server errors. Malformed (unparseable,
 non-blank) lines are excluded from the rates but reported per side:
 `malformed lines: before=N after=M` in text output, and
-`before_malformed` / `after_malformed` fields in JSON output, whose rows
-live under `paths`. Rows with traffic in
+a trailing `{"summary":true,"before_malformed":N,"after_malformed":M}`
+element in JSON output, whose per-path rows form the rest of the top-level
+array. Rows with traffic in
 both files are ranked by the change in error rate, largest first. Paths present
 in only one file appear after comparable rows and have no rate change (`null`
 in JSON). Rates are truncated to whole basis points before subtraction.

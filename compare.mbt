@@ -129,11 +129,14 @@ pub fn text_comparison(comparison : Comparison) -> String {
 }
 
 ///|
+/// JSON comparison output is a top-level array of per-path rows (the
+/// original format, kept for consumers indexing rows directly), followed
+/// by one trailing summary element carrying the per-side malformed-line
+/// counts: `{"summary":true,"before_malformed":N,"after_malformed":M}`.
+/// The summary is always present, even when there are no path rows.
 pub fn json_comparison(comparison : Comparison) -> String {
   let out = StringBuilder()
-  out.write_string(
-    "{\"before_malformed\":\{comparison.before_malformed},\"after_malformed\":\{comparison.after_malformed},\"paths\":[",
-  )
+  out.write_string("[")
   for i, row in comparison.rows {
     if i > 0 {
       out.write_string(",")
@@ -146,6 +149,11 @@ pub fn json_comparison(comparison : Comparison) -> String {
       "{\"path\":\"\{path}\",\"before_requests\":\{row.before_requests},\"before_errors\":\{row.before_errors},\"after_requests\":\{row.after_requests},\"after_errors\":\{row.after_errors},\"change_bps\":\{change}}",
     )
   }
-  out.write_string("]}")
+  if comparison.rows.length() > 0 {
+    out.write_string(",")
+  }
+  out.write_string(
+    "{\"summary\":true,\"before_malformed\":\{comparison.before_malformed},\"after_malformed\":\{comparison.after_malformed}}]",
+  )
   out.to_string()
 }
