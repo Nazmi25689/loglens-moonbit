@@ -120,6 +120,28 @@ test "analyze_with aggregates json lines" {
 }
 
 ///|
+/// Mirrors `examples/access.jsonl` byte for byte. If the numbers here disagree
+/// with the CLI job, the difference is in the CLI, not in the analysis.
+const SAMPLE_JSONL : String =
+  #|{"host":"10.0.0.1","status":200,"bytes":100,"request_uri":"/index.html","time_iso8601":"2026-12-07T10:00:01+08:00"}
+  #|{"host":"10.0.0.1","status":500,"bytes":250,"request_uri":"/api/orders","time_iso8601":"2026-12-07T10:00:02+08:00"}
+  #|{"host":"192.0.2.9","status":404,"request_uri":"/missing","time_iso8601":"2026-12-07T10:00:03+08:00"}
+  #|{"host":"192.0.2.9","status":200,"body_bytes_sent":"-","request_uri":"/style.css?v=2","time_iso8601":"2026-12-07T11:00:00+08:00"}
+  #|this line is not a json object
+
+///|
+test "the shipped jsonl example aggregates as the CI job asserts" {
+  let stats = analyze_with(SAMPLE_JSONL, Json, 0)
+  inspect(stats.total, content="4")
+  inspect(stats.malformed, content="1")
+  inspect(stats.not_found, content="1")
+  inspect(stats.static_requests, content="1")
+  inspect(stats.total_bytes, content="350")
+  inspect(stats.unique_ips, content="2")
+  inspect(stats.unique_paths, content="4")
+}
+
+///|
 test "format labels round-trip" {
   inspect(format_label(Clf), content="clf")
   inspect(format_label(Json), content="json")

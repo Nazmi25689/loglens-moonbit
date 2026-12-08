@@ -49,9 +49,12 @@ jobs:
           moon run cmd/main --target native -- --json examples/access.log > report.json
           jq -e '.total == 11 and .malformed == 1 and .not_found == 1' report.json
           jq -e '.malformed_reasons == [{"key":"missing-quote","count":1}]' report.json
-      - name: JSON-lines dialect
+      - name: JSON-lines dialect run
         run: |
           moon run cmd/main --target native -- --format json examples/access.jsonl > json_dialect.json
+          cat json_dialect.json
+      - name: JSON-lines dialect assert
+        run: |
           jq -e '.total == 4 and .malformed == 1 and .not_found == 1 and .static_requests == 1' json_dialect.json
       - name: Conformance view is stable across runs
         run: |
