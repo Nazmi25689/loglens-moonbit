@@ -65,11 +65,11 @@ diff 的 canonical 视图、20 份语料与基准，以及一份写明差异的�
 | `compare.mbt` | 部署前后 5xx 变化（basis point） | 稳定 |
 | `report.mbt` / `json_report.mbt` | 文本 / JSON 输出 | 稳定 |
 | `conformance.mbt` | 对拍视图（逐行可 diff） | 稳定 |
-| `html_report.mbt` / `dashboard.mbt` | HTML5+SVG 仪表盘（含 `--html` / `--tui` / 部署对比 / 查询表渲染，XSS 转义） | 稳定 |
+| `dashboard.mbt` | 统一 HTML5+SVG 仪表盘（`html_report` / `html_dashboard` / `--tui` / 部署对比 / 查询表渲染，XSS 转义） | 稳定 |
 | `serve_router.mbt` | 纯逻辑 HTTP 路由（`/`、`/api/stats`、`/api/query`、`/health`） | 稳定 |
 | `cmd/main` | 参数、文件 IO、`serve` 服务外壳、退出码 | 稳定 |
 
-当前规模：共 **11019 行** MoonBit（源码 6984 / 测试 4035，占比 36.6%），**165 个用例**，**6 种方言**。
+当前规模：共 **10600 行** MoonBit（源码 6742 / 测试 3858，占比 36.4%），**166 个用例**，**6 种方言**。
 
 ## 快速开始
 
@@ -171,9 +171,9 @@ sudo apt-get install -y goaccess jq    # 再跑一次即为与 goaccess 的差�
 
 ## 架构与边界
 
-分析内核（`parser` / `json_line` / `nginx_error` / `caddy_traefik` / `gzip` /
+分析内核（`parser` / `json_line` / `nginx_error` / `caddy_traefik` / `alb` / `gzip` /
 `ingest` / `stats` / `query_*` / `compare` / `report` / `json_report` /
-`conformance` / `html_report`）只接受 `String`、只返回值，不碰文件系统和
+`conformance` / `dashboard` / `serve_router`）只接受 `String`、只返回值，不碰文件系统和
 环境变量；`cmd/main` 是唯一的 I/O 边界。模块职责与可替换边界写在
 [`AGENTS.md`](AGENTS.md)。
 
@@ -194,7 +194,7 @@ diff、goaccess 差分）。
 | T4 | 查询层 v0 | 完成 |
 | T5 | goaccess 对拍基准（20 样本） | 完成 |
 | T6 | HTML5 仪表盘 + ANSI TUI + `serve` | 完成 |
-| T7 | 开发历程与发布 | 进行中，见 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) |
+| T7 | 开发历程与发布 | 完成（[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)，已发布 `0.3.0` 至 `mooncakes.io`） |
 
 ## 参与与交付材料
 

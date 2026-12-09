@@ -1,12 +1,41 @@
 # LogLens
 
+[![mooncakes](https://img.shields.io/badge/mooncakes-Nazmi25689%2Floglens-6ea8fe)](https://mooncakes.io/docs/Nazmi25689/loglens)
+[![CI](https://github.com/Nazmi25689/loglens-moonbit/actions/workflows/ci.yml/badge.svg)](https://github.com/Nazmi25689/loglens-moonbit/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 A **log ingestion, query, and conformance reporting system** written in MoonBit, targeting parity with [goaccess](https://goaccess.io/).
+
+Install from `mooncakes.io`:
+
+```bash
+moon add Nazmi25689/loglens                # as a library
+moon install Nazmi25689/loglens/cmd/main   # as a CLI binary
+```
 
 Zero third-party dependencies (`@moonbitlang/core` only). The analysis core performs zero I/O, so the entire engine runs uniformly across `native`, `wasm-gc`, and `js`, and can be unit-tested directly on in-memory strings.
 
 LogLens supports **6 auto-detected log dialects**, transparent `.gz` inflation, chunked streaming aggregation, a composable **Query DSL** (Thompson NFA regex + memory-bounded inverted index), **multiple report & UI surfaces** (text, JSON, conformance diff view, self-contained HTML5 + inline SVG dashboard, ANSI TUI, and live HTTP `serve`), plus a **blocking differential gate against `goaccess` 1.9**.
 
-> 中文版说明见 [`README.md`](README.md)。
+> 中文版说明见 [`README.md`](README.md).
+
+## Interfaces
+
+One dataset, three zero-dependency surfaces (system light/dark theme adaptive):
+
+**Static HTML5 + SVG Dashboard (`--html`):**
+
+![Static Dashboard](docs/images/report.png)
+
+**Live Query Service (`serve`):**
+
+![Live Query Service](docs/images/serve.png)
+
+**Terminal TUI Dashboard (`--tui`):**
+
+![Terminal TUI](docs/images/tui.png)
+
+Reproduction commands for all three screenshots are documented in [`docs/images/README.md`](docs/images/README.md).
 
 ## Capabilities
 
@@ -24,11 +53,11 @@ LogLens supports **6 auto-detected log dialects**, transparent `.gz` inflation, 
 | `compare.mbt` | Pre/post-deployment 5xx comparison (basis points) | Stable |
 | `report.mbt` / `json_report.mbt` | Text and JSON reporters | Stable |
 | `conformance.mbt` | Canonical line-by-line conformance view | Stable |
-| `html_report.mbt` / `dashboard.mbt` | Self-contained HTML5 + SVG dashboards, comparison/query tables, ANSI TUI | Stable |
+| `dashboard.mbt` | Unified self-contained HTML5 + SVG dashboards (`html_report`, comparison/query tables, ANSI TUI) | Stable |
 | `serve_router.mbt` | Pure HTTP router (`/`, `/api/stats`, `/api/query`, `/health`) | Stable |
 | `cmd/main` | CLI flags, file I/O, `serve` shell (snapshot at startup), exit codes | Stable |
 
-Current codebase size: **11019 MoonBit lines** (**6984** source + **4035** tests = **36.6%**), **165** unit tests, **6** dialects, **104** public API items.
+Current codebase size: **10600 MoonBit lines** (**6742** source + **3858** tests = **36.4%**), **166** unit tests, **6** dialects, **106** public API items.
 
 ## Quick Start
 

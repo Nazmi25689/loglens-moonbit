@@ -17,7 +17,7 @@ cd loglens-moonbit
 moon version                 # 需要 MoonBit 工具链；没有先装：https://www.moonbitlang.com/download
 moon fmt --check             # 必须 0 输出
 moon check --deny-warn       # 必须 ok
-moon test --target wasm-gc   # 必须 165 passed
+moon test --target wasm-gc   # 必须 166 passed
 
 # 看它现在能干什么
 moon run cmd/main --target native -- examples/access.log
@@ -27,7 +27,7 @@ moon run cmd/main --target native -- --tui examples/access.log
 moon run cmd/main --target native -- --conformance examples/access.log
 ```
 
-四条命令都过 → 基线是绿的；DoD 仓库内全部 9 项已满足且 `Nazmi25689/loglens 0.3.0` 已发布到 `mooncakes.io`（仅剩 30 秒演示录屏）。
+四条命令都过 → 基线是绿的；DoD 全部 9 项已满足且 `Nazmi25689/loglens 0.3.0` 已发布到 `mooncakes.io`。
 任何一条不过 → 先修到绿，**不要在一棵红树上加功能**（见第 10 节"遇阻协议"）。
 
 ---
@@ -41,16 +41,16 @@ moon.mod: Nazmi25689/loglens 0.3.0   preferred_target = native   零第三方依
 
 | 指标 | 当前值 |
 |---|---|
-| MoonBit 源码 | 6984 行（库 6,633 + CLI 486） |
-| 测试 | 4035 行 / **165 个用例**（测试占比 36.6%，全项目共 **11019 行**） |
-| 文档 | README（中/英） + AGENTS + conformance + DEVELOPMENT + QUERY + PROPOSAL + PITCH + CHANGELOG + 本文件 |
-| 公开 API | 104 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
+| MoonBit 源码 | 6742 行（库 6,259 + CLI 483） |
+| 测试 | 3858 行 / **166 个用例**（测试占比 36.4%，全项目共 **10600 行**） |
+| 文档 | README（中/英） + AGENTS + conformance + DEVELOPMENT + QUERY + PROPOSAL + PITCH + CHANGELOG + 截图（`docs/images/`）+ 本文件 |
+| 公开 API | 106 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
 | 支持的方言 | 6 种（CLF/Combined、JSON-lines、nginx-error、Caddy、Traefik、ALB） |
 | 外部对拍样本 | 20（`bench/corpus/` + `bench/golden/` + `bench/verify_goaccess.sh` + CI 阻塞对拍） |
 | 界面 | HTML5+SVG 仪表盘（`--html`）、框线终端 TUI（`--tui`）、纯路由 HTTP 实时服务（`serve --port N`） |
 
 **能做**：6 种方言（CLF/Combined、JSON-lines、nginx-error 多行折叠、Caddy、Traefik、ALB）自动识别与解析、流式增量读取与聚合、gzip 自动解压、查询层 DSL（词法/AST/递归下降/Thompson NFA 正则/有界倒排索引下推 + `--max-index-bytes`）、20 份真实形态样本与 goaccess 阻塞对拍、文本/JSON/HTML5+SVG/ANSI TUI 报告与部署比对、`loglens serve` 实时查询服务、17 类坏行归因。
-**不能做**：实时 `--follow` tail（非本期边界）；仓库与 `mooncakes.io` 发布（`0.3.0`）已全部就绪，仅剩 30 秒演示录屏。
+**不能做**：实时 `--follow` tail（非本期边界）；仓库交付物、界面截图与 `mooncakes.io` 发布（`0.3.0`）已全部就绪。
 
 ---
 
@@ -93,8 +93,8 @@ loglens serve --port 8080
 
 | 指标 | 现在 | 目标 |
 |---|---|---|
-| MoonBit 总行数 | **11019**（源码 6984 / 测试 4035，占比 36.6%） | ≥10,000 |
-| 测试用例 | **165** | ≥120 |
+| MoonBit 总行数 | **10600**（源码 6742 / 测试 3858，占比 36.4%） | ≥10,000 |
+| 测试用例 | **166** | ≥120 |
 | 方言数 | **6**（CLF/JSON/nginx-error/Caddy/Traefik/ALB）+ gzip | ≥5 |
 | 外部对拍样本 | **20**（阻塞金标准 + GoAccess CI 阻塞门禁） | ≥20 |
 | 可演示界面 | **3**（HTML5+SVG、`--tui`、`serve` 实时服务）+ `demo.sh` | 1 |
@@ -150,10 +150,10 @@ loglens serve --port 8080
 | `query_index.mbt` | 447 | 倒排/分桶索引、谓词下推与 `--max-index-bytes` 超限退化 | 稳定 |
 | `query_eval.mbt` | 545 | 查询求值、`run_query_with_limit`、`format_query_table`、`json_query_table` | 稳定 |
 | `alb.mbt` | 139 | AWS ALB 访问日志解析与绝对 URL 归约 | 稳定 |
-| `html_report.mbt` / `dashboard.mbt` | 217 + 810 | 自包含 HTML5+SVG 仪表盘、框线 TUI、对比/查询视图、`html_escape` | 稳定 |
-| `serve_router.mbt` | 235 | 纯 HTTP 路由（`/`、`/api/stats`、`/api/query`、`/health`） | 稳定 |
-| `cmd/main/main.mbt` | 486 | 参数、`query`/`compare`/`serve`、流式 IO、透明 `.gz` 解压、退出码 | 稳定 |
-| 16 个 `*_wbtest.mbt` | 4035 | 165 个用例（测试占比 36.6%） | 覆盖上述全部 |
+| `dashboard.mbt` | 869 | 统一自包含 HTML5+SVG 仪表盘（含 `html_report`）、框线 TUI、对比/查询视图、`html_escape` | 稳定 |
+| `serve_router.mbt` | 224 | 纯 HTTP 路由（`/`、`/api/stats`、`/api/query`、`/health`） | 稳定 |
+| `cmd/main/main.mbt` | 483 | 参数、`query`/`compare`/`serve`、流式 IO、透明 `.gz` 解压、退出码 | 稳定 |
+| 15 个 `*_wbtest.mbt` | 3858 | 166 个用例（测试占比 36.4%） | 覆盖上述全部 |
 
 改动的三条安全线：
 
@@ -202,7 +202,7 @@ loglens serve --port 8080
 | T4 | 查询层 v0 | +3,000 行 | DONE(Nazmi25689) |
 | T5 | goaccess 对拍基准 | +300 行 + 数据 | DONE(Nazmi25689) |
 | T6 | HTML5 仪表盘 + ANSI TUI + `serve` | +2,200 行 | DONE(60a5863) |
-| T7 | 产品化包装、性能实测与竞赛交付文档 | +600 行文档/脚本 | DONE(已补充 `PROPOSAL.md` 作者背景并完成 `mooncakes.io` 0.3.0 发布，仅剩 30 秒录屏) |
+| T7 | 产品化包装、性能实测与竞赛交付文档 | +600 行文档/脚本 | DONE(已发布 `mooncakes.io` `0.3.0` 并补齐 `PROPOSAL.md`、3 张界面截图与首页安装说明) |
 
 ### T1 流式读取
 

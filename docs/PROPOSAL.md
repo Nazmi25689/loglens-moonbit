@@ -27,7 +27,7 @@
 ## 3. 系统架构与核心技术路线
 
 1. **纯内核 / 薄边界分层**：
-   - `parser` / `json_line` / `nginx_error` / `caddy_traefik` / `alb` / `gzip` / `ingest` / `stats` / `query_*` / `compare` / `report` / `json_report` / `conformance` / `html_report` / `dashboard` / `serve_router` 全为纯函数或内存状态机，零 I/O、零 panic。
+   - `parser` / `json_line` / `nginx_error` / `caddy_traefik` / `alb` / `gzip` / `ingest` / `stats` / `query_*` / `compare` / `report` / `json_report` / `conformance` / `dashboard` / `serve_router` 全为纯函数或内存状态机，零 I/O、零 panic。
    - `cmd/main` 是唯一的操作系统边界（文件分块流式读取、`@http.Server` 套接字监听与退出码控制）。
 2. **流式状态机与有界压缩解包**：
    - `Aggregator` 按行缓冲跨块拼接记录，`nginx-error` 支持异常堆栈多行折叠，实测 **10,000,000 行 / 1,125.2 MiB 流式统计峰值 RSS 仅 3.5 MiB**。
@@ -48,8 +48,8 @@
 
 ## 5. 可验证实证基础
 
-以下数字均可在仓库直接复现验证（截至提交 `d01d349`，`0.3.0`）：
-- **代码体量与测试密度**：MoonBit 总代码 **11019 行**（源码 **6984** 行 + 测试 **4035** 行，测试占比 **36.6%**），共计 **165 个**单元测试、**104 项**公开 API（`.mbti` 快照守护）。
+以下数字均可在仓库直接复现验证（截至最新提交，`0.3.0`）：
+- **代码体量与测试密度**：MoonBit 总代码 **10600 行**（源码 **6742** 行 + 测试 **3858** 行，测试占比 **36.4%**），共计 **166 个**单元测试、**106 项**公开 API（`.mbti` 快照守护）。
 - **三后端移植性**：CI 每次提交强制跑通 `native` / `wasm-gc` / `js` 三后端全量测试、`moon fmt --check` 与 `moon check --deny-warn`（0 警告）。
 - **外部对拍证明**：20 份真实形态语料（`bench/corpus/*.log`）金标准全部匹配；GoAccess 1.9 CI 阻塞差分 `scalars` 校验 18/20 对齐样本、`panels` 校验 19/20 对齐样本（余下 2 项刻意差异 D13/D14 见 `docs/conformance.md`）。
 - **1.1 GiB 实测性能（Run `48294782751`，`--release --target native`）**：
@@ -63,4 +63,4 @@
 - **工程与竞赛经历**：
   - **C++ Socket 即时通讯系统**：基于 C++ Socket 实现多线程、多客户端即时通讯系统，具备扎实网络通信与并发编程基础。
   - **华为开发者大赛（独立参赛）**：独立完成多智能体互动课堂项目，实现知识点讲解、多 Agent 协同授课、随堂答题与学习评估报告的完整闭环并已提交。
-  - **开源项目 `loglens-moonbit`**：初审版本即实现 MoonBit 日志分析 CLI、JSON 输出、Top 统计、双日志对比与按小时统计（18 项测试 + CI），已通过 **MoonBit 黑客松初审**；随后持续主导需求拆解、验收门禁制定与 GoAccess 外部对拍，将项目演进至当前 `0.3.0` 版本（11019 行、167 项测试、6 方言、Query DSL、HTML5/TUI/`serve` 并已发布至 `mooncakes.io`）。
+  - **开源项目 `loglens-moonbit`**：初审版本即实现 MoonBit 日志分析 CLI、JSON 输出、Top 统计、双日志对比与按小时统计（18 项测试 + CI），已通过 **MoonBit 黑客松初审**；随后持续主导需求拆解、验收门禁制定与 GoAccess 外部对拍，将项目演进至当前 `0.3.0` 版本（10600 行、166 项测试、6 方言、Query DSL、HTML5/TUI/`serve` 并已发布至 `mooncakes.io`）。
