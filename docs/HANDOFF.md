@@ -27,7 +27,7 @@ moon run cmd/main --target native -- --tui examples/access.log
 moon run cmd/main --target native -- --conformance examples/access.log
 ```
 
-四条命令都过 → 基线是绿的 → 读第 6 节，从 **T7**（唯一的剩余项）开始。
+四条命令都过 → 基线是绿的；DoD 仓库内全部 9 项已满足（剩余仅用户手动 `moon login && moon publish` 与 30 秒录屏）。
 任何一条不过 → 先修到绿，**不要在一棵红树上加功能**（见第 10 节"遇阻协议"）。
 
 ---
@@ -35,22 +35,22 @@ moon run cmd/main --target native -- --conformance examples/access.log
 ## 1. 现在是什么状态
 
 ```
-分支 main     HEAD 见 git log -1     提交 27+      CI 绿（check + cli 两条作业）
-moon.mod: Nazmi25689/loglens 0.2.0   preferred_target = native   零第三方依赖
+分支 main     HEAD 见 git log -1     版本 0.3.0     CI 绿（check + cli 两条作业）
+moon.mod: Nazmi25689/loglens 0.3.0   preferred_target = native   零第三方依赖
 ```
 
 | 指标 | 当前值 |
 |---|---|
 | MoonBit 源码 | 7,119 行（库 6,633 + CLI 486） |
 | 测试 | 4,038 行 / **167 个用例**（测试占比 36.2%，全项目共 **11,157 行**） |
-| 文档 | README + AGENTS + conformance 台账 + DEVELOPMENT + 本文件 |
+| 文档 | README（中/英） + AGENTS + conformance + DEVELOPMENT + QUERY + PROPOSAL + PITCH + CHANGELOG + 本文件 |
 | 公开 API | 104 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
 | 支持的方言 | 6 种（CLF/Combined、JSON-lines、nginx-error、Caddy、Traefik、ALB） |
 | 外部对拍样本 | 20（`bench/corpus/` + `bench/golden/` + `bench/verify_goaccess.sh` + CI 阻塞对拍） |
 | 界面 | HTML5+SVG 仪表盘（`--html`）、框线终端 TUI（`--tui`）、纯路由 HTTP 实时服务（`serve --port N`） |
 
 **能做**：6 种方言（CLF/Combined、JSON-lines、nginx-error 多行折叠、Caddy、Traefik、ALB）自动识别与解析、流式增量读取与聚合、gzip 自动解压、查询层 DSL（词法/AST/递归下降/Thompson NFA 正则/有界倒排索引下推 + `--max-index-bytes`）、20 份真实形态样本与 goaccess 阻塞对拍、文本/JSON/HTML5+SVG/ANSI TUI 报告与部署比对、`loglens serve` 实时查询服务、17 类坏行归因。
-**不能做**：`--follow` 实时 tail 未接、`bench/perf.sh` 1 GB 吞吐基准与竞赛交付包待补、`mooncakes` 待登录发布。
+**不能做**：实时 `--follow` tail（非本期边界）；仅剩用户亲自执行的 `moon login && moon publish` 与 30 秒演示录屏。
 
 ---
 
@@ -93,11 +93,12 @@ loglens serve --port 8080
 
 | 指标 | 现在 | 目标 |
 |---|---|---|
-| MoonBit 总行数 | 8,848 | ≥10,000 |
-| 测试用例 | 124 | ≥120 |
-| 方言数 | 6 | ≥5 |
-| 外部对拍样本 | 20 | ≥20 |
-| 可演示界面 | 1（HTML；TUI/`serve` 在 `feat/tui-serve-dashboard`） | 1 |
+| MoonBit 总行数 | **11,157**（源码 7,119 / 测试 4,038，占比 36.2%） | ≥10,000 |
+| 测试用例 | **167** | ≥120 |
+| 方言数 | **6**（CLF/JSON/nginx-error/Caddy/Traefik/ALB）+ gzip | ≥5 |
+| 外部对拍样本 | **20**（阻塞金标准 + GoAccess CI 阻塞门禁） | ≥20 |
+| 可演示界面 | **3**（HTML5+SVG、`--tui`、`serve` 实时服务）+ `demo.sh` | 1 |
+| 1.1 GiB 实测性能 | **43.7 MiB/s（388,199 行/s） / 3.5 MiB 峰值 RSS**（Run `48294782751`） | 实测记录 |
 
 ---
 
@@ -148,8 +149,11 @@ loglens serve --port 8080
 | `query_parse.mbt` | 523 | 递归下降解析器与类型/正则语义校验 | 稳定 |
 | `query_index.mbt` | 447 | 倒排/分桶索引、谓词下推与 `--max-index-bytes` 超限退化 | 稳定 |
 | `query_eval.mbt` | 545 | 查询求值、`run_query_with_limit`、`format_query_table`、`json_query_table` | 稳定 |
-| `cmd/main/main.mbt` | 342 | 参数、`query`/`compare` 子命令、流式文件 IO、透明 `.gz` 解压、退出码 | 稳定 |
-| 14 个 `*_wbtest.mbt` | 2,918 | 124 个用例 | 覆盖上述全部 |
+| `alb.mbt` | 139 | AWS ALB 访问日志解析与绝对 URL 归约 | 稳定 |
+| `html_report.mbt` / `dashboard.mbt` | 217 + 810 | 自包含 HTML5+SVG 仪表盘、框线 TUI、对比/查询视图、`html_escape` | 稳定 |
+| `serve_router.mbt` | 235 | 纯 HTTP 路由（`/`、`/api/stats`、`/api/query`、`/health`） | 稳定 |
+| `cmd/main/main.mbt` | 486 | 参数、`query`/`compare`/`serve`、流式 IO、透明 `.gz` 解压、退出码 | 稳定 |
+| 16 个 `*_wbtest.mbt` | 4,038 | 167 个用例（测试占比 36.2%） | 覆盖上述全部 |
 
 改动的三条安全线：
 
@@ -180,6 +184,8 @@ loglens serve --port 8080
 | P0 | 查询索引内存上限与超限退化 | `query_index.mbt::build_log_index_with_limit`、`DEFAULT_MAX_INDEX_BYTES`、`cmd/main/main.mbt --max-index-bytes`、`query_wbtest.mbt`（4 例，含 34→38 例等价/退化/边界测试）与 CI `Query DSL` 步骤 |
 | P0 | GoAccess 对拍阻塞门禁（D12 结项） | `bench/verify_goaccess.sh`、`.github/workflows/ci.yml` 阻塞门禁（`scalars` 18/20、`panels` 19/20）、`docs/conformance.md` D12/D13/D14 |
 | T6 | HTML5+SVG 仪表盘、ANSI TUI 与 HTTP 实时服务 | `dashboard.mbt`（HTML5/SVG/TUI/Compare/Query 视图）、`serve_router.mbt`（`ServeState`/`route_request`）、`dashboard_wbtest.mbt`（27 例）、`serve_router_wbtest.mbt`（16 例）、CI 面板与 `Live serve` 步骤、台账 D15 |
+| P0 | 1.1 GiB / 1000 万行实测性能基准 | `bench/perf.sh`、`.github/workflows/perf.yml`、Workflow Run `48294782751`（43.7 MiB/s、388,199 行/s、3.5 MiB RSS） |
+| T7 | 产品化包装、开发历程与竞赛交付包 | `.moonignore`、`CHANGELOG.md`（0.3.0）、`demo.sh`、`docs/QUERY.md`、`README.en.md`、`docs/DEVELOPMENT.md`、`docs/PROPOSAL.md`、`docs/PITCH.md` |
 
 ---
 
@@ -195,8 +201,8 @@ loglens serve --port 8080
 | T3 | gzip 输入 | +600 行 | DONE(Nazmi25689) |
 | T4 | 查询层 v0 | +3,000 行 | DONE(Nazmi25689) |
 | T5 | goaccess 对拍基准 | +300 行 + 数据 | DONE(Nazmi25689) |
-| T6 | HTML5 仪表盘 + ANSI TUI + `serve` | +2,200 行 | DONE(291dfe4) |
-| T7 | 开发历程与发布 | +200 行文档 | WIP：文章见 `docs/DEVELOPMENT.md`，发布待做 |
+| T6 | HTML5 仪表盘 + ANSI TUI + `serve` | +2,200 行 | DONE(60a5863) |
+| T7 | 产品化包装、性能实测与竞赛交付文档 | +600 行文档/脚本 | DONE(仓库 DoD 9/9 就绪，待用户 `moon login && moon publish` + 30 秒录屏) |
 
 ### T1 流式读取
 
