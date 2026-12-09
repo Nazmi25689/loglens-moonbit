@@ -57,6 +57,7 @@ analyzes with `top_n = 0`.
 | D5 | `bytes` excludes headers; goaccess reports the CLF byte field too, so this should agree — listed here until the harness proves it on 20 samples. | Unverified. | Open |
 | D6 | goaccess classifies a request as `not_found` by status 404 only; we match it, but do not yet build the distinct-404 panel. | Not implemented. | Open |
 | D7 | The JSON-lines dialect has no goaccess equivalent unless the user writes a `--log-format` spec per layout. | goaccess needs a field spec per layout; we ship the union of the two common nginx JSON layouts instead. | By design |
+| D8 | The `nginx-error` dialect folds multiline continuation lines onto the preceding `YYYY/MM/DD HH:MM:SS` record, maps `[level]` to synthetic HTTP statuses (`debug`/`info`/`notice` -> 200, `warn` -> 400, `error` -> 500, `crit`/`alert`/`emerg` -> 503), sets `bytes` to `0`, and defaults missing `client`/`request` paths to `"-"`. | goaccess parses single-line access logs only and has no multiline error-log state machine; mapping severities onto `LogEntry` lets `--json`, `--conformance`, and streaming `Aggregator` treat error logs uniformly without changing `Stats`. | By design |
 
 ## Capturing a golden
 

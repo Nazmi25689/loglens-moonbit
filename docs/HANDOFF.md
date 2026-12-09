@@ -39,16 +39,16 @@ moon.mod: Nazmi25689/loglens 0.2.0   preferred_target = native   零第三方依
 
 | 指标 | 当前值 |
 |---|---|
-| MoonBit 源码 | 1,335 行（库 1,153 + CLI 182） |
-| 测试 | 830 行 / **40 个用例** |
+| MoonBit 源码 | 1,680 行（库 1,497 + CLI 183） |
+| 测试 | 989 行 / **45 个用例** |
 | 文档 | README + AGENTS + conformance 台账 + 本文件 |
-| 公开 API | 33 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
-| 支持的方言 | 2 种（CLF/Combined、JSON-lines） |
+| 公开 API | 35 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
+| 支持的方言 | 3 种（CLF/Combined、JSON-lines、nginx-error） |
 | 外部对拍样本 | 0（对拍视图与台账已就绪，缺基准数据） |
 | 界面 | 无 |
 
-**能做**：CLF/Combined/JSON-lines 解析、流式增量读取与聚合、文本/JSON 报告、部署前后 5xx 比对、对拍视图、格式自动识别、10 类坏行归因。
-**不能做**：nginx error/Caddy/Traefik、gzip、查询、任何界面、与真实 goaccess 的数字对拍。
+**能做**：CLF/Combined/JSON-lines/nginx-error（多行折叠）解析、流式增量读取与聚合、文本/JSON 报告、部署前后 5xx 比对、对拍视图、格式自动识别、17 类坏行归因。
+**不能做**：Caddy/Traefik、gzip、查询、任何界面、与真实 goaccess 的数字对拍。
 
 ---
 
@@ -91,9 +91,9 @@ loglens serve --port 8080
 
 | 指标 | 现在 | 目标 |
 |---|---|---|
-| MoonBit 总行数 | 2,165 | ≥10,000 |
-| 测试用例 | 40 | ≥120 |
-| 方言数 | 2 | ≥5 |
+| MoonBit 总行数 | 2,669 | ≥10,000 |
+| 测试用例 | 45 | ≥120 |
+| 方言数 | 3 | ≥5 |
 | 外部对拍样本 | 0 | ≥20 |
 | 可演示界面 | 无 | 1 |
 
@@ -129,16 +129,17 @@ loglens serve --port 8080
 
 | 文件 | 行数 | 职责 | 状态 |
 |---|---|---|---|
-| `parser.mbt` | 270 | CLF/Combined → `LineResult`，`LineIssue` 10 类 | 稳定 |
-| `json_line.mbt` | 196 | JSON-lines 方言、`detect_format`、`format_of_label` | 稳定 |
-| `ingest.mbt` | 184 | 流式行缓冲与 `Aggregator` 增量聚合 | 稳定 |
+| `parser.mbt` | 291 | CLF/Combined → `LineResult`，`LineIssue` 17 类 | 稳定 |
+| `json_line.mbt` | 205 | JSON-lines 方言、`detect_format`、`format_of_label`、方言分发 | 稳定 |
+| `nginx_error.mbt` | 268 | nginx error 解析与 7 类坏行归因 | 稳定 |
+| `ingest.mbt` | 230 | 流式行缓冲、多行折叠与 `Aggregator` 增量聚合 | 稳定 |
 | `stats.mbt` | 121 | 聚合封装、`is_static_path`、`ranked` | 稳定 |
 | `compare.mbt` | 162 | 部署前后 5xx 变化（basis point） | 稳定 |
 | `report.mbt` | 81 | 文本报告 | 稳定 |
 | `json_report.mbt` | 76 | JSON 报告（转义委托 `@json`） | 稳定 |
 | `conformance.mbt` | 63 | 对拍视图（逐行可 diff） | 骨架，缺基准 |
-| `cmd/main/main.mbt` | 182 | 参数、流式文件 IO、退出码 | 稳定 |
-| 6 个 `*_wbtest.mbt` | 830 | 40 个用例 | 覆盖上述全部 |
+| `cmd/main/main.mbt` | 183 | 参数、流式文件 IO、退出码 | 稳定 |
+| 7 个 `*_wbtest.mbt` | 989 | 45 个用例 | 覆盖上述全部 |
 
 改动的三条安全线：
 
@@ -161,6 +162,7 @@ loglens serve --port 8080
 | W2 | JSON-lines 方言 + `--format` | `json_line_wbtest.mbt`（7 例）、CI 步骤 `JSON-lines dialect run/assert` |
 | W2 | 对比 JSON 闭合修复 | `compare_wbtest.mbt` "the comparison example produces the document the CLI job asserts" |
 | T1 | 流式读取与增量聚合 | `ingest.mbt`、`ingest_wbtest.mbt`（7 例，含 7 字节/1 字节分块与整块字段等价及 CLI 流式读取） |
+| T2 | nginx error 方言与多行折叠 | `nginx_error.mbt`、`nginx_error_wbtest.mbt`（5 例，含 8 级别/7 类坏行/多行折叠与 7 字节分块）、CI 步骤 `Nginx error dialect run/assert`、台账 D8 |
 
 ---
 
@@ -172,7 +174,7 @@ loglens serve --port 8080
 | # | 任务 | 预算 | 状态 |
 |---|---|---|---|
 | T1 | 流式读取 | +400 行 | DONE(Nazmi25689) |
-| T2 | nginx error 方言 | +250 行 | WIP(Nazmi25689) |
+| T2 | nginx error 方言 | +250 行 | DONE(Nazmi25689) |
 | T3 | gzip 输入 | +600 行 | TODO |
 | T4 | 查询层 v0 | +3,000 行 | TODO |
 | T5 | goaccess 对拍基准 | +300 行 + 数据 | TODO |

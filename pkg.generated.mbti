@@ -16,6 +16,8 @@ pub fn classify_line(String) -> LineResult
 
 pub fn classify_line_as(String, LogFormat) -> LineResult
 
+pub fn classify_nginx_error_line(String) -> LineResult
+
 pub fn compare_logs(String, String, Int32) -> Comparison
 
 pub fn conformance_view(Stats) -> String
@@ -25,6 +27,8 @@ pub fn detect_format(String) -> LogFormat
 pub fn format_label(LogFormat) -> String
 
 pub fn format_of_label(String) -> LogFormat?
+
+pub fn is_nginx_error_start(String) -> Bool
 
 pub fn is_static_path(String) -> Bool
 
@@ -74,6 +78,13 @@ pub enum LineIssue {
   JsonMissingField
   JsonBadStatus
   JsonBadBytes
+  NginxBadTimestamp
+  NginxMissingLevel
+  NginxBadLevel
+  NginxBadPidTid
+  NginxEmptyMessage
+  NginxBadRequest
+  NginxBadClient
 }
 
 pub enum LineResult {
@@ -96,6 +107,7 @@ pub struct LogEntry {
 pub enum LogFormat {
   Clf
   Json
+  NginxError
 }
 
 pub struct PathComparison {

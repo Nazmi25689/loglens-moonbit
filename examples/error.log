@@ -1,0 +1,12 @@
+2026/12/07 09:15:02 [notice] 1001#0: using inherited sockets from "6;"
+2026/12/07 10:02:11 [warn] 1001#0: *42 an upstream response is buffered to a temporary file /var/cache/nginx/proxy_temp/1/00/0000000001 while reading upstream, client: 192.168.1.10, server: example.com, request: "GET /assets/app.css?v=1 HTTP/1.1", upstream: "http://127.0.0.1:8080/assets/app.css?v=1"
+2026/12/07 10:15:30 [error] 1001#0: *88 FastCGI sent in stderr: "PHP message: PHP Fatal error: Uncaught RuntimeException: boom in /var/www/index.php:12
+Stack trace:
+#0 {main}" while reading response header from upstream, client: 10.0.0.5, server: example.com, request: "POST /api/orders HTTP/1.1", host: "example.com"
+2026/12/07 10:42:05 [crit] 1001#281474976710656: *109 lua entry thread aborted: runtime error: /etc/nginx/lua/auth.lua:19: attempt to index nil
+stack traceback:
+coroutine 0:
+	/etc/nginx/lua/auth.lua:19: in function </etc/nginx/lua/auth.lua:1>, client: 172.16.0.8, server: example.com, request: "GET /admin HTTP/1.1", host: "example.com"
+2026/12/07 11:10:00 [emerg] 1001#0: *120 open() "/var/run/nginx.pid" failed (13: Permission denied)
+
+2026/12/07 11:45:00 [unknown] 1234#0: bad level on purpose

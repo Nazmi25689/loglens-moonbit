@@ -37,6 +37,20 @@ pub enum LineIssue {
   JsonBadStatus
   /// A JSON byte count is present but not a non-negative integer.
   JsonBadBytes
+  /// An nginx error line does not start with a valid `YYYY/MM/DD HH:MM:SS` timestamp.
+  NginxBadTimestamp
+  /// An nginx error line is missing the `[level]` severity bracket.
+  NginxMissingLevel
+  /// An nginx error line has an unrecognized `[level]` severity.
+  NginxBadLevel
+  /// An nginx error line has a malformed `pid#tid:` prefix.
+  NginxBadPidTid
+  /// An nginx error line has an empty message body after `pid#tid:` (and optional `*cid`).
+  NginxEmptyMessage
+  /// An nginx error line has a malformed `, request:` field.
+  NginxBadRequest
+  /// An nginx error line has an empty or invalid `, client:` field.
+  NginxBadClient
 }
 
 ///|
@@ -62,6 +76,13 @@ pub fn issue_label(issue : LineIssue) -> String {
     JsonMissingField => "json-missing-field"
     JsonBadStatus => "json-bad-status"
     JsonBadBytes => "json-bad-bytes"
+    NginxBadTimestamp => "nginx-bad-timestamp"
+    NginxMissingLevel => "nginx-missing-level"
+    NginxBadLevel => "nginx-bad-level"
+    NginxBadPidTid => "nginx-bad-pid-tid"
+    NginxEmptyMessage => "nginx-empty-message"
+    NginxBadRequest => "nginx-bad-request"
+    NginxBadClient => "nginx-bad-client"
   }
 }
 

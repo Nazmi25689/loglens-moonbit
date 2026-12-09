@@ -56,6 +56,14 @@ jobs:
       - name: JSON-lines dialect assert
         run: |
           jq -e '.total == 4 and .malformed == 1 and .not_found == 1 and .static_requests == 1' json_dialect.json
+      - name: Nginx error dialect run
+        run: |
+          moon run cmd/main --target native -- --json --format nginx-error examples/error.log > nginx_error.json
+          cat nginx_error.json
+      - name: Nginx error dialect assert
+        run: |
+          jq -e '.total == 5 and .malformed == 1 and .error_count == 4 and .static_requests == 1' nginx_error.json
+          jq -e '.malformed_reasons == [{"key":"nginx-bad-level","count":1}]' nginx_error.json
       - name: Conformance view is stable across runs
         run: |
           moon run cmd/main --target native -- --conformance examples/access.log > c1.txt

@@ -6,6 +6,8 @@ pub struct Aggregator {
   priv top_n : Int32
   priv pending : StringBuilder
   priv mut has_pending : Bool
+  priv record_buf : StringBuilder
+  priv mut has_record : Bool
   priv status_counts : Map[String, Int32]
   priv path_counts : Map[String, Int32]
   priv ip_counts : Map[String, Int32]
@@ -26,6 +28,8 @@ fn aggregator_with_format(format : LogFormat?, top_n : Int32) -> Aggregator {
     top_n,
     pending: StringBuilder(),
     has_pending: false,
+    record_buf: StringBuilder(),
+    has_record: false,
     status_counts: Map([]),
     path_counts: Map([]),
     ip_counts: Map([]),
@@ -61,20 +65,8 @@ pub fn Aggregator::detected_format(self : Aggregator) -> LogFormat {
 }
 
 ///|
-fn Aggregator::ingest_line(self : Aggregator, line : String) -> Unit {
-  let resolved = match self.format {
-    Some(fmt) => fmt
-    None => {
-      let trimmed = line.trim().to_owned()
-      if trimmed.length() == 0 {
-        return
-      }
-      let detected = if trimmed.has_prefix("{") { Json } else { Clf }
-      self.format = Some(detected)
-      detected
-    }
-  }
-  match classify_line_as(line, resolved) {
+fn Aggregator::apply_result(self : Aggregator, result : LineResult) -> Unit {
+  match result {
     Parsed(entry) => {
       self.total += 1
       self.total_bytes = self.total_bytes + entry.bytes
@@ -101,6 +93,59 @@ fn Aggregator::ingest_line(self : Aggregator, line : String) -> Unit {
       self.malformed += 1
       bump(self.issue_counts, issue_label(issue))
     }
+  }
+}
+
+///|
+fn Aggregator::flush_record(self : Aggregator) -> Unit {
+  if !self.has_record {
+    return
+  }
+  let record = self.record_buf.to_string()
+  self.record_buf.reset()
+  self.has_record = false
+  self.apply_result(classify_nginx_error_line(record))
+}
+
+///|
+fn Aggregator::ingest_line(self : Aggregator, line : String) -> Unit {
+  let resolved = match self.format {
+    Some(fmt) => fmt
+    None => {
+      let trimmed = line.trim().to_owned()
+      if trimmed.length() == 0 {
+        return
+      }
+      let detected = if trimmed.has_prefix("{") {
+        Json
+      } else if is_nginx_error_start(trimmed) {
+        NginxError
+      } else {
+        Clf
+      }
+      self.format = Some(detected)
+      detected
+    }
+  }
+  match resolved {
+    NginxError => {
+      let trimmed = line.trim().to_owned()
+      if trimmed.length() == 0 {
+        self.flush_record()
+        return
+      }
+      if is_nginx_error_start(trimmed) {
+        self.flush_record()
+        self.record_buf.write_string(trimmed)
+        self.has_record = true
+      } else if self.has_record {
+        self.record_buf.write_string(" ")
+        self.record_buf.write_string(trimmed)
+      } else {
+        self.apply_result(classify_nginx_error_line(trimmed))
+      }
+    }
+    _ => self.apply_result(classify_line_as(line, resolved))
   }
 }
 
@@ -159,6 +204,7 @@ pub fn Aggregator::feed_chunk(self : Aggregator, chunk : String) -> Unit {
 /// Flush any buffered trailing line and return an immutable `Stats` snapshot.
 pub fn Aggregator::finish(self : Aggregator) -> Stats {
   self.flush_pending()
+  self.flush_record()
   let hourly : Array[(Int32, Int32, Int32)] = []
   for hour in 0..<24 {
     match self.hour_counts.get(hour) {

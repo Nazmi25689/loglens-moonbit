@@ -4,7 +4,8 @@ fn usage(to_stderr : Bool) -> Unit {
     "loglens - Common Log Format analyzer (MoonBit)", "usage: loglens [--json] [--top N] [--conformance] <access.log>",
     "       loglens [--json] [--top N] --compare <before.log> <after.log>", "", "  --json          machine-readable report instead of the text report",
     "  --top N         rows shown in rankings and comparisons (default 10; 0 = all)",
-    "  --format X      input dialect: clf, json, or auto (default auto)", "  --conformance   print the canonical metric view used by conformance diffs",
+    "  --format X      input dialect: clf, json, nginx-error, or auto (default auto)",
+    "  --conformance   print the canonical metric view used by conformance diffs",
     "  -h, --help      show this help", "  --version       print the version",
   ]
   for line in lines {
@@ -101,7 +102,7 @@ async fn main {
         @loglens.format_of_label(value) is Some(_)
       if !accepted {
         eprintln(
-          "loglens: unknown --format value: \{value} (expected clf, json, auto)",
+          "loglens: unknown --format value: \{value} (expected clf, json, nginx-error, auto)",
         )
         @env.exit(1)
       }
