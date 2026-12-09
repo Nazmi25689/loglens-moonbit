@@ -69,7 +69,7 @@ diff 的 canonical 视图、20 份语料与基准，以及一份写明差异的�
 | `serve_router.mbt` | 纯逻辑 HTTP 路由（`/`、`/api/stats`、`/api/query`、`/health`） | 稳定 |
 | `cmd/main` | 参数、文件 IO、`serve` 服务外壳、退出码 | 稳定 |
 
-当前规模：共 **10600 行** MoonBit（源码 6742 / 测试 3858，占比 36.4%），**166 个用例**，**6 种方言**。
+当前规模：共 **11031 行** MoonBit（源码 6987 / 测试 4044，占比 36.7%），**166 个用例**，**6 种方言**。
 
 ## 快速开始
 
@@ -179,7 +179,7 @@ sudo apt-get install -y goaccess jq    # 再跑一次即为与 goaccess 的差�
 
 ## 质量门禁
 
-CI 两条作业、18 个步骤：`moon fmt --check`、`moon check --deny-warn`、
+CI 两条作业、51 个步骤：`moon fmt --check`、`moon check --deny-warn`、
 `moon info` + `git diff` 快照、native/wasm-gc/js 三后端测试，以及 CLI 契约
 （JSON 合法性、各方言、gzip 一致性、查询、HTML、缺文件退出码、20 份金标准
 diff、goaccess 差分）。

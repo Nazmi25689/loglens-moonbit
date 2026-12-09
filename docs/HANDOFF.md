@@ -41,13 +41,15 @@ moon.mod: Nazmi25689/loglens 0.3.0   preferred_target = native   零第三方依
 
 | 指标 | 当前值 |
 |---|---|
-| MoonBit 源码 | 6742 行（库 6,259 + CLI 483） |
-| 测试 | 3858 行 / **166 个用例**（测试占比 36.4%，全项目共 **10600 行**） |
+| MoonBit 源码 | 6987 行（库 6498 + CLI 489） |
+| 测试 | 4044 行 / **166 个用例**（测试占比 36.7%，全项目共 **11031 行**） |
 | 文档 | README（中/英） + AGENTS + conformance + DEVELOPMENT + QUERY + PROPOSAL + PITCH + CHANGELOG + 截图（`docs/images/`）+ 本文件 |
 | 公开 API | 106 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
 | 支持的方言 | 6 种（CLF/Combined、JSON-lines、nginx-error、Caddy、Traefik、ALB） |
 | 外部对拍样本 | 20（`bench/corpus/` + `bench/golden/` + `bench/verify_goaccess.sh` + CI 阻塞对拍） |
 | 界面 | HTML5+SVG 仪表盘（`--html`）、框线终端 TUI（`--tui`）、纯路由 HTTP 实时服务（`serve --port N`） |
+
+> 行数口径：`git grep -c -e '^' -- '*.mbt'` 按换行符逐文件计数，`_wbtest.mbt` 归测试、其余归源码（库 6498 + CLI 489）；`pkg.generated.mbti` 中以 `pub ` 开头的声明 106 条。
 
 **能做**：6 种方言（CLF/Combined、JSON-lines、nginx-error 多行折叠、Caddy、Traefik、ALB）自动识别与解析、流式增量读取与聚合、gzip 自动解压、查询层 DSL（词法/AST/递归下降/Thompson NFA 正则/有界倒排索引下推 + `--max-index-bytes`）、20 份真实形态样本与 goaccess 阻塞对拍、文本/JSON/HTML5+SVG/ANSI TUI 报告与部署比对、`loglens serve` 实时查询服务、17 类坏行归因。
 **不能做**：实时 `--follow` tail（非本期边界）；仓库交付物、界面截图与 `mooncakes.io` 发布（`0.3.0`）已全部就绪。
@@ -93,7 +95,7 @@ loglens serve --port 8080
 
 | 指标 | 现在 | 目标 |
 |---|---|---|
-| MoonBit 总行数 | **10600**（源码 6742 / 测试 3858，占比 36.4%） | ≥10,000 |
+| MoonBit 总行数 | **11031**（源码 6987 / 测试 4044，占比 36.7%） | ≥10,000 |
 | 测试用例 | **166** | ≥120 |
 | 方言数 | **6**（CLF/JSON/nginx-error/Caddy/Traefik/ALB）+ gzip | ≥5 |
 | 外部对拍样本 | **20**（阻塞金标准 + GoAccess CI 阻塞门禁） | ≥20 |
@@ -132,16 +134,16 @@ loglens serve --port 8080
 
 | 文件 | 行数 | 职责 | 状态 |
 |---|---|---|---|
-| `parser.mbt` | 291 | CLF/Combined → `LineResult`，`LineIssue` 17 类 | 稳定 |
-| `json_line.mbt` | 216 | JSON-lines 方言、`detect_format`、`format_of_label`、方言分发 | 稳定 |
-| `caddy_traefik.mbt` | 240 | Caddy / Traefik JSON 访问日志解析、`detect_json_dialect` 与端口剥离 | 稳定 |
-| `nginx_error.mbt` | 268 | nginx error 解析与 7 类坏行归因 | 稳定 |
+| `parser.mbt` | 340 | CLF/Combined → `LineResult`，`LineIssue` 17 类 | 稳定 |
+| `json_line.mbt` | 280 | JSON-lines 方言、`detect_format`、`format_of_label`、方言分发 | 稳定 |
+| `caddy_traefik.mbt` | 260 | Caddy / Traefik JSON 访问日志解析、`detect_json_dialect` 与端口剥离 | 稳定 |
+| `nginx_error.mbt` | 270 | nginx error 解析与 7 类坏行归因 | 稳定 |
 | `gzip.mbt` | 764 | 纯 MoonBit RFC 1952/1951 解压、CRC-32 与 12 类 `GzipError` | 稳定 |
-| `ingest.mbt` | 318 | 流式行缓冲、多行折叠、`feed_gzip` 与 `Aggregator` 增量聚合 | 稳定 |
-| `stats.mbt` | 121 | 聚合封装、`is_static_path`、`ranked` | 稳定 |
+| `ingest.mbt` | 340 | 流式行缓冲、多行折叠、`feed_gzip` 与 `Aggregator` 增量聚合 | 稳定 |
+| `stats.mbt` | 127 | 聚合封装、`is_static_path`、`ranked` | 稳定 |
 | `compare.mbt` | 162 | 部署前后 5xx 变化（basis point） | 稳定 |
-| `report.mbt` | 81 | 文本报告 | 稳定 |
-| `json_report.mbt` | 76 | JSON 报告（转义委托 `@json`） | 稳定 |
+| `report.mbt` | 90 | 文本报告 | 稳定 |
+| `json_report.mbt` | 82 | JSON 报告（转义委托 `@json`） | 稳定 |
 | `conformance.mbt` | 63 | 对拍视图（逐行可 diff），配套 `bench/` 20 份基准与 goaccess 对拍脚本 | 稳定 |
 | `query_lexer.mbt` | 319 | 查询 DSL 词法器（1-based `line:col` 报错定位） | 稳定 |
 | `query_regex.mbt` | 453 | 线性时间 Thompson NFA 正则引擎 | 稳定 |
@@ -150,10 +152,10 @@ loglens serve --port 8080
 | `query_index.mbt` | 447 | 倒排/分桶索引、谓词下推与 `--max-index-bytes` 超限退化 | 稳定 |
 | `query_eval.mbt` | 545 | 查询求值、`run_query_with_limit`、`format_query_table`、`json_query_table` | 稳定 |
 | `alb.mbt` | 139 | AWS ALB 访问日志解析与绝对 URL 归约 | 稳定 |
-| `dashboard.mbt` | 869 | 统一自包含 HTML5+SVG 仪表盘（含 `html_report`）、框线 TUI、对比/查询视图、`html_escape` | 稳定 |
-| `serve_router.mbt` | 224 | 纯 HTTP 路由（`/`、`/api/stats`、`/api/query`、`/health`） | 稳定 |
-| `cmd/main/main.mbt` | 483 | 参数、`query`/`compare`/`serve`、流式 IO、透明 `.gz` 解压、退出码 | 稳定 |
-| 15 个 `*_wbtest.mbt` | 3858 | 166 个用例（测试占比 36.4%） | 覆盖上述全部 |
+| `dashboard.mbt` | 892 | 统一自包含 HTML5+SVG 仪表盘（含 `html_report`）、框线 TUI、对比/查询视图、`html_escape` | 稳定 |
+| `serve_router.mbt` | 235 | 纯 HTTP 路由（`/`、`/api/stats`、`/api/query`、`/health`） | 稳定 |
+| `cmd/main/main.mbt` | 489 | 参数、`query`/`compare`/`serve`、流式 IO、透明 `.gz` 解压、退出码 | 稳定 |
+| 15 个 `*_wbtest.mbt` | 4044 | 166 个用例（测试占比 36.7%） | 覆盖上述全部 |
 
 改动的三条安全线：
 

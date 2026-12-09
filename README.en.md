@@ -57,7 +57,7 @@ Reproduction commands for all three screenshots are documented in [`docs/images/
 | `serve_router.mbt` | Pure HTTP router (`/`, `/api/stats`, `/api/query`, `/health`) | Stable |
 | `cmd/main` | CLI flags, file I/O, `serve` shell (snapshot at startup), exit codes | Stable |
 
-Current codebase size: **10600 MoonBit lines** (**6742** source + **3858** tests = **36.4%**), **166** unit tests, **6** dialects, **106** public API items.
+Current codebase size: **11031 MoonBit lines** (**6987** source + **4044** tests = **36.7%**), **166** unit tests, **6** dialects, **106** public API items.
 
 ## Quick Start
 

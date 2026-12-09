@@ -15,7 +15,7 @@ All notable changes to `Nazmi25689/loglens` are documented in this file.
 - **Safety, Benchmarks & Productization**:
   - Configurable `--max-index-bytes` posting-index memory cap (default `64 MiB`) with automatic sequential-scan fallback (`query_index.mbt`).
   - Reproducible 1 GB / 10M-line native benchmark (`bench/perf.sh` + `.github/workflows/perf.yml`), measuring `43.7 MiB/s` (`388,199 lines/s`) and `3.5 MiB` peak RSS on 10,000,000 lines (`1,125.2 MiB`).
-  - Blocking GoAccess 20-sample differential CI gate (`scalars` 18/20, `panels` 19/20) with documented divergences `D12`–`D15`.
+  - Blocking GoAccess 20-sample differential CI gate (`scalars` compares 18 of 20 samples, `panels` 19 of 20: `11_malformed_mix`/`D13` is skipped in both modes and `12_blank_lines`/`D14` in scalars only, each still locked by `bench/golden/`), with documented divergences `D12`–`D15`.
   - Package hygiene (`.moonignore`), `demo.sh`, `docs/QUERY.md`, `README.en.md`, `CHANGELOG.md`, and competition delivery docs (`docs/PROPOSAL.md`, `docs/PITCH.md`).
 
 ### Changed
