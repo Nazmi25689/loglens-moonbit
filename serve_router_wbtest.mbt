@@ -357,3 +357,23 @@ test "CLI query --html contract on examples/access.log matches CI assertions" {
     true,
   )
 }
+
+///|
+test "the served page and the saved page are the same document" {
+  let log = "10.0.0.1 - - [07/Dec/2026:10:00:00 +0800] \"GET /only-path HTTP/1.1\" 200 10"
+  let stats = analyze_with(log, Clf, 10)
+  let saved = html_report(stats, "a.log")
+  let state = ServeState::new(log, Some(Clf), title="loglens - a.log")
+  let served = route_request(state, "/")
+  assert_eq(served.code, 200)
+  // Same data and same stylesheet on both paths.
+  inspect(served.body.contains("/only-path"), content="true")
+  inspect(saved.contains("/only-path"), content="true")
+  inspect(served.body.contains("prefers-color-scheme:light"), content="true")
+  inspect(saved.contains("prefers-color-scheme:light"), content="true")
+  // Only the served page has an API to talk to, so only it ships the explorer.
+  inspect(served.body.contains("Query DSL Explorer"), content="true")
+  inspect(served.body.contains("/api/query"), content="true")
+  inspect(saved.contains("Query DSL Explorer"), content="false")
+  inspect(saved.contains("/api/query"), content="false")
+}
