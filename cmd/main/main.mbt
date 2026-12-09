@@ -1,11 +1,11 @@
 ///|
 fn usage(to_stderr : Bool) -> Unit {
   let lines = [
-    "loglens - Common Log Format analyzer (MoonBit)", "usage: loglens [--json] [--top N] [--conformance] <access.log>",
-    "       loglens [--json] [--top N] --compare <before.log> <after.log>", "", "  --json          machine-readable report instead of the text report",
-    "  --top N         rows shown in rankings and comparisons (default 10; 0 = all)",
+    "loglens - Common Log Format analyzer & query toolkit (MoonBit)", "usage: loglens [analyze] [--json] [--top N] [--format X] [--conformance] <access.log>",
+    "       loglens query '<expr>' [--json] [--format X] <access.log>", "       loglens [--json] [--top N] --compare <before.log> <after.log>",
+    "", "  --json          machine-readable JSON output instead of text", "  --top N         rows shown in rankings and comparisons (default 10; 0 = all)",
     "  --format X      input dialect: clf, json, nginx-error, or auto (default auto)",
-    "  --conformance   print the canonical metric view used by conformance diffs",
+    "  --query EXPR    run a query DSL expression against the input log", "  --conformance   print the canonical metric view used by conformance diffs",
     "  -h, --help      show this help", "  --version       print the version", "  (gzip-compressed files matching 0x1f 0x8b are decompressed automatically)",
   ]
   for line in lines {
@@ -125,13 +125,68 @@ async fn main {
   let mut format_label = "auto"
   let mut path = ""
   let mut before : String? = None
+  let mut query_expr : String? = None
   let mut i = 1
+  if i < args.length() {
+    if args[i] == "analyze" {
+      i = i + 1
+    } else if args[i] == "query" {
+      if i + 1 >= args.length() {
+        usage(true)
+        @env.exit(1)
+      }
+      query_expr = Some(args[i + 1])
+      i = i + 2
+    } else if args[i] == "compare" {
+      i = i + 1
+      let positional : Array[String] = []
+      while i < args.length() {
+        let arg = args[i]
+        if arg == "--json" {
+          json = true
+        } else if arg == "--top" {
+          if i + 1 >= args.length() {
+            usage(true)
+            @env.exit(1)
+          }
+          match @loglens.parse_non_negative_int(args[i + 1]) {
+            Some(value) => top_n = value
+            None => {
+              eprintln("loglens: invalid --top value: \{args[i + 1]}")
+              @env.exit(1)
+            }
+          }
+          i = i + 1
+        } else if arg.has_prefix("-") && arg != "-" {
+          eprintln("loglens: unknown option: \{arg}")
+          usage(true)
+          @env.exit(1)
+        } else {
+          positional.push(arg)
+        }
+        i = i + 1
+      }
+      if positional.length() != 2 {
+        usage(true)
+        @env.exit(1)
+      }
+      before = Some(positional[0])
+      path = positional[1]
+    }
+  }
   while i < args.length() {
     let arg = args[i]
     if arg == "--json" {
       json = true
     } else if arg == "--conformance" {
       conformance = true
+    } else if arg == "--query" {
+      if i + 1 >= args.length() {
+        usage(true)
+        @env.exit(1)
+      }
+      query_expr = Some(args[i + 1])
+      i = i + 1
     } else if arg == "--compare" {
       if path != "" || i + 2 >= args.length() {
         usage(true)
@@ -191,6 +246,37 @@ async fn main {
   if conformance && before is Some(_) {
     eprintln("loglens: --conformance cannot be combined with --compare")
     @env.exit(1)
+  }
+  if query_expr is Some(_) && (conformance || before is Some(_)) {
+    eprintln(
+      "loglens: --query cannot be combined with --conformance or --compare",
+    )
+    @env.exit(1)
+  }
+  match query_expr {
+    Some(expr) => {
+      let content = read_or_exit(path)
+      let res = match @loglens.format_of_label(format_label) {
+        Some(selected) => @loglens.run_query_with(content, selected, expr)
+        None => @loglens.run_query(content, expr)
+      }
+      match res {
+        Ok(table) =>
+          println(
+            if json {
+              @loglens.json_query_table(table)
+            } else {
+              @loglens.format_query_table(table)
+            },
+          )
+        Err(err) => {
+          eprintln("loglens: query error: \{@loglens.format_query_error(err)}")
+          @env.exit(1)
+        }
+      }
+      return
+    }
+    None => ()
   }
   match before {
     Some(baseline) => {

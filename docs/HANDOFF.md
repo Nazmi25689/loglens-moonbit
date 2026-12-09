@@ -39,16 +39,16 @@ moon.mod: Nazmi25689/loglens 0.2.0   preferred_target = native   零第三方依
 
 | 指标 | 当前值 |
 |---|---|
-| MoonBit 源码 | 2,580 行（库 2,349 + CLI 231） |
-| 测试 | 1,418 行 / **55 个用例** |
+| MoonBit 源码 | 5,019 行（库 4,702 + CLI 317） |
+| 测试 | 2,080 行 / **89 个用例** |
 | 文档 | README + AGENTS + conformance 台账 + 本文件 |
-| 公开 API | 42 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
+| 公开 API | 78 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
 | 支持的方言 | 3 种（CLF/Combined、JSON-lines、nginx-error） |
 | 外部对拍样本 | 0（对拍视图与台账已就绪，缺基准数据） |
 | 界面 | 无 |
 
-**能做**：CLF/Combined/JSON-lines/nginx-error（多行折叠）解析、流式增量读取与聚合、gzip 输入自动识别与流式解压（RFC 1952/1951 纯实现，含多成员与 `--compare`）、文本/JSON 报告、部署前后 5xx 比对、对拍视图、格式自动识别、17 类坏行归因。
-**不能做**：Caddy/Traefik、查询、任何界面、与真实 goaccess 的数字对拍。
+**能做**：CLF/Combined/JSON-lines/nginx-error（多行折叠）解析、流式增量读取与聚合、gzip 输入自动识别与流式解压（RFC 1952/1951 纯实现，含多成员与 `--compare`）、查询层 DSL（词法/AST/递归下降/Thompson NFA 正则/倒排与前缀索引下推/表与 JSON 输出，含 CLI `query` 子命令）、文本/JSON 报告、部署前后 5xx 比对、对拍视图、格式自动识别、17 类坏行归因。
+**不能做**：Caddy/Traefik、任何界面、与真实 goaccess 的数字对拍。
 
 ---
 
@@ -91,8 +91,8 @@ loglens serve --port 8080
 
 | 指标 | 现在 | 目标 |
 |---|---|---|
-| MoonBit 总行数 | 3,998 | ≥10,000 |
-| 测试用例 | 55 | ≥120 |
+| MoonBit 总行数 | 7,099 | ≥10,000 |
+| 测试用例 | 89 | ≥120 |
 | 方言数 | 3 | ≥5 |
 | 外部对拍样本 | 0 | ≥20 |
 | 可演示界面 | 无 | 1 |
@@ -139,8 +139,14 @@ loglens serve --port 8080
 | `report.mbt` | 81 | 文本报告 | 稳定 |
 | `json_report.mbt` | 76 | JSON 报告（转义委托 `@json`） | 稳定 |
 | `conformance.mbt` | 63 | 对拍视图（逐行可 diff） | 骨架，缺基准 |
-| `cmd/main/main.mbt` | 231 | 参数、流式文件 IO、透明 `.gz` 解压、退出码 | 稳定 |
-| 8 个 `*_wbtest.mbt` | 1,418 | 55 个用例 | 覆盖上述全部 |
+| `query_lexer.mbt` | 319 | 查询 DSL 词法器（1-based `line:col` 报错定位） | 稳定 |
+| `query_regex.mbt` | 453 | 线性时间 Thompson NFA 正则引擎 | 稳定 |
+| `query_ast.mbt` | 167 | 查询计划、`FilterExpr`、`QueryMetric`、`QueryTable` | 稳定 |
+| `query_parse.mbt` | 523 | 递归下降解析器与类型/正则语义校验 | 稳定 |
+| `query_index.mbt` | 355 | 倒排/分桶索引与谓词下推 | 稳定 |
+| `query_eval.mbt` | 536 | 查询求值、`format_query_table`、`json_query_table` | 稳定 |
+| `cmd/main/main.mbt` | 317 | 参数、`query` 子命令、流式文件 IO、透明 `.gz` 解压、退出码 | 稳定 |
+| 9 个 `*_wbtest.mbt` | 2,080 | 89 个用例 | 覆盖上述全部 |
 
 改动的三条安全线：
 
@@ -165,6 +171,7 @@ loglens serve --port 8080
 | T1 | 流式读取与增量聚合 | `ingest.mbt`、`ingest_wbtest.mbt`（7 例，含 7 字节/1 字节分块与整块字段等价及 CLI 流式读取） |
 | T2 | nginx error 方言与多行折叠 | `nginx_error.mbt`、`nginx_error_wbtest.mbt`（5 例，含 8 级别/7 类坏行/多行折叠与 7 字节分块）、CI 步骤 `Nginx error dialect run/assert`、台账 D8 |
 | T3 | gzip 输入 | `gzip.mbt`、`gzip_wbtest.mbt`（10 例，含 stored/fixed/dynamic/可选头/多成员/32 KiB 窗口与跨块 UTF-8/RLE/12 类错误）、`ingest.mbt::feed_gzip`、`examples/access.log.gz`、CI Gzip 步骤、台账 D9 |
+| T4 | 查询层 v0 | `query_lexer.mbt`/`query_regex.mbt`/`query_ast.mbt`/`query_parse.mbt`/`query_index.mbt`/`query_eval.mbt`、`query_wbtest.mbt`（34 例，含词法/正则/递归下降/索引下推等价/空结果/除零/溢出/与 conformance 一致）、CLI `query` 子命令与 CI `Query DSL` 步骤 |
 
 ---
 
@@ -178,7 +185,7 @@ loglens serve --port 8080
 | T1 | 流式读取 | +400 行 | DONE(Nazmi25689) |
 | T2 | nginx error 方言 | +250 行 | DONE(Nazmi25689) |
 | T3 | gzip 输入 | +600 行 | DONE(Nazmi25689) |
-| T4 | 查询层 v0 | +3,000 行 | WIP(Nazmi25689) |
+| T4 | 查询层 v0 | +3,000 行 | DONE(Nazmi25689) |
 | T5 | goaccess 对拍基准 | +300 行 + 数据 | TODO |
 | T6 | TUI 或 wasm 仪表盘 | +2,000 行 | TODO |
 | T7 | 开发历程 + 发布 | +200 行文档 | TODO |

@@ -132,3 +132,23 @@ jobs:
           test "$code" -ne 0
           test ! -s out_gz.txt
           grep -q "invalid gzip" err_gz.txt
+      - name: Query DSL run
+        run: |
+          moon run cmd/main --target native -- query 'status >= 200 and path ~ "/api/*" | group by path | top 5 by requests' --json examples/access.log > query_clf.json
+          moon run cmd/main --target native -- query 'status >= 500 | group by host' --json examples/access.log.gz > query_gz.json
+          cat query_clf.json
+          cat query_gz.json
+      - name: Query DSL assert
+        run: |
+          jq -e '.matched == 2 and .total == 11 and .malformed == 1 and .row_count == 1' query_clf.json
+          jq -e '.rows[0].path == "/api/users" and .rows[0].requests == "2" and .rows[0].errors == "1" and .rows[0].error_rate_bps == "5000"' query_clf.json
+          jq -e '.matched == 1 and .rows[0].host == "192.168.1.10"' query_gz.json
+      - name: Invalid query exits non-zero with empty stdout
+        run: |
+          set +e
+          moon run cmd/main --target native -- query 'status = 500' examples/access.log > out_q.txt 2> err_q.txt
+          code=$?
+          set -e
+          test "$code" -ne 0
+          test ! -s out_q.txt
+          grep -q "line 1:8:" err_q.txt

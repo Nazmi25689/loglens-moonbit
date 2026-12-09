@@ -10,6 +10,10 @@ pub fn analyze(String, Int32) -> Stats
 
 pub fn analyze_with(String, LogFormat, Int32) -> Stats
 
+pub fn build_log_index(Array[LogEntry], malformed? : Int32) -> LogIndex
+
+pub fn build_log_index_from_text(String, LogFormat?) -> LogIndex
+
 pub fn classify_json_line(String) -> LineResult
 
 pub fn classify_line(String) -> LineResult
@@ -20,15 +24,27 @@ pub fn classify_nginx_error_line(String) -> LineResult
 
 pub fn compare_logs(String, String, Int32) -> Comparison
 
+pub fn compare_op_label(CompareOp) -> String
+
+pub fn compile_regex(String) -> Result[CompiledRegex, String]
+
 pub fn conformance_view(Stats) -> String
 
 pub fn crc32(BytesView) -> UInt32
 
 pub fn detect_format(String) -> LogFormat
 
+pub fn eval_query_full_scan(Array[LogEntry], Int32, QueryPlan) -> QueryTable
+
+pub fn eval_query_on_index(LogIndex, QueryPlan) -> QueryTable
+
 pub fn format_label(LogFormat) -> String
 
 pub fn format_of_label(String) -> LogFormat?
+
+pub fn format_query_error(QueryError) -> String
+
+pub fn format_query_table(QueryTable) -> String
 
 pub fn gunzip(BytesView) -> Result[Bytes, GzipError]
 
@@ -40,19 +56,43 @@ pub fn is_gzip_bytes(BytesView) -> Bool
 
 pub fn is_nginx_error_start(String) -> Bool
 
+pub fn is_numeric_field(QueryField) -> Bool
+
 pub fn is_static_path(String) -> Bool
 
 pub fn issue_label(LineIssue) -> String
 
 pub fn json_comparison(Comparison) -> String
 
+pub fn json_query_table(QueryTable) -> String
+
 pub fn json_report(Stats) -> String
+
+pub fn lex_query(String) -> Result[Array[QueryToken], QueryError]
 
 pub fn parse_line(String) -> LogEntry?
 
 pub fn parse_non_negative_int(String) -> Int32?
 
 pub fn parse_non_negative_int64(String) -> Int64?
+
+pub fn parse_query(String) -> Result[QueryPlan, QueryError]
+
+pub fn plan_index_candidates(LogIndex, FilterExpr) -> Array[Int32]?
+
+pub fn query_field_label(QueryField) -> String
+
+pub fn query_field_of_label(String) -> QueryField?
+
+pub fn query_metric_label(QueryMetric) -> String
+
+pub fn query_metric_of_label(String) -> QueryMetric?
+
+pub fn regex_is_match(CompiledRegex, String) -> Bool
+
+pub fn run_query(String, String) -> Result[QueryTable, QueryError]
+
+pub fn run_query_with(String, LogFormat, String) -> Result[QueryTable, QueryError]
 
 pub fn text_comparison(Comparison) -> String
 
@@ -72,10 +112,37 @@ pub fn Aggregator::finish(Self) -> Stats
 pub fn Aggregator::new(LogFormat, Int32) -> Self
 pub fn Aggregator::new_auto(Int32) -> Self
 
+#derive(Eq, @debug.Debug)
+pub enum CompareOp {
+  Eq
+  Ne
+  Lt
+  Le
+  Gt
+  Ge
+  Match
+  NotMatch
+}
+
 pub struct Comparison {
   rows : Array[PathComparison]
   before_malformed : Int32
   after_malformed : Int32
+}
+
+pub struct CompiledRegex {
+  // private fields
+}
+pub impl Eq for CompiledRegex
+pub impl @debug.Debug for CompiledRegex
+
+#derive(Eq, @debug.Debug)
+pub enum FilterExpr {
+  Compare(QueryField, CompareOp, QueryValue)
+  InList(QueryField, Array[QueryValue])
+  And(FilterExpr, FilterExpr)
+  Or(FilterExpr, FilterExpr)
+  Not(FilterExpr)
 }
 
 #derive(Eq, @debug.Debug)
@@ -137,6 +204,17 @@ pub enum LogFormat {
   NginxError
 }
 
+pub struct LogIndex {
+  entries : Array[LogEntry]
+  malformed : Int32
+  by_hour : Map[Int32, Array[Int32]]
+  by_status : Map[Int32, Array[Int32]]
+  by_status_class : Map[Int32, Array[Int32]]
+  by_host : Map[String, Array[Int32]]
+  by_method : Map[String, Array[Int32]]
+  by_path_prefix : Map[String, Array[Int32]]
+}
+
 pub struct PathComparison {
   path : String
   before_requests : Int32
@@ -144,6 +222,109 @@ pub struct PathComparison {
   after_requests : Int32
   after_errors : Int32
   change_bps : Int32?
+}
+
+#derive(Eq, @debug.Debug)
+pub struct QueryError {
+  line : Int32
+  col : Int32
+  message : String
+}
+
+#derive(Eq, @debug.Debug)
+pub enum QueryField {
+  Status
+  Host
+  Path
+  Method
+  Protocol
+  Hour
+  Bytes
+}
+
+#derive(Eq, @debug.Debug)
+pub enum QueryMetric {
+  Requests
+  Bytes
+  Errors
+  ErrorRateBps
+  AvgBytes
+  NotFound
+}
+
+#derive(Eq, @debug.Debug)
+pub struct QueryPlan {
+  filter : FilterExpr?
+  group_by : Array[QueryField]
+  top_n : Int32?
+  sort_metric : QueryMetric
+  sort_order : SortOrder
+}
+
+#derive(Eq, @debug.Debug)
+pub struct QuerySpan {
+  line : Int32
+  col : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub struct QueryTable {
+  columns : Array[String]
+  rows : Array[Array[String]]
+  matched_entries : Int32
+  total_entries : Int32
+  malformed : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub struct QueryToken {
+  kind : QueryTokenKind
+  span : QuerySpan
+}
+
+#derive(Eq, @debug.Debug)
+pub enum QueryTokenKind {
+  Ident(String)
+  IntLit(Int64)
+  StringLit(String)
+  Pipe
+  Comma
+  LParen
+  RParen
+  Eq
+  Ne
+  Lt
+  Le
+  Gt
+  Ge
+  Match
+  NotMatch
+  KwAnd
+  KwOr
+  KwNot
+  KwGroup
+  KwBy
+  KwTop
+  KwLimit
+  KwSort
+  KwAsc
+  KwDesc
+  KwWhere
+  KwIn
+  KwFilter
+  Eof
+}
+
+#derive(Eq, @debug.Debug)
+pub enum QueryValue {
+  IntVal(Int64)
+  StrVal(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub enum SortOrder {
+  Desc
+  Asc
 }
 
 #derive(@debug.Debug)
