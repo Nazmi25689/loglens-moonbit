@@ -1,0 +1,15 @@
+total 3
+malformed 0
+bytes 1200
+unique_visitors 3
+requested_files 3
+not_found 0
+static_requests 0
+status 200 3
+requested /p10 1
+requested /p11 1
+requested /p20 1
+host 10.5.0.1 1
+host 10.5.0.2 1
+host 10.5.0.3 1
+hour 12 3 0

@@ -162,3 +162,10 @@ jobs:
         run: |
           jq -e '.total == 4 and .malformed == 1 and .not_found == 1 and .static_requests == 1' caddy_report.json
           jq -e '.total == 4 and .malformed == 1 and .not_found == 1 and .static_requests == 1' traefik_report.json
+      - name: Conformance 20-sample golden diff
+        run: bash bench/verify_goaccess.sh
+      - name: GoAccess differential benchmark
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y goaccess
+          bash bench/verify_goaccess.sh

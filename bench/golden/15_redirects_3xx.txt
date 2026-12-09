@@ -1,0 +1,23 @@
+total 5
+malformed 0
+bytes 256
+unique_visitors 5
+requested_files 5
+not_found 0
+static_requests 0
+status 301 1
+status 302 1
+status 304 1
+status 307 1
+status 308 1
+requested /etag 1
+requested /old1 1
+requested /old2 1
+requested /perm 1
+requested /temp 1
+host 10.6.0.1 1
+host 10.6.0.2 1
+host 10.6.0.3 1
+host 10.6.0.4 1
+host 10.6.0.5 1
+hour 18 5 0

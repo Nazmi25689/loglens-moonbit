@@ -1,0 +1,17 @@
+total 4
+malformed 0
+bytes 2688
+unique_visitors 3
+requested_files 3
+not_found 1
+static_requests 0
+status 200 2
+status 201 1
+status 404 1
+requested /api/v1/users 2
+requested /api/v2/orders 1
+requested /api/v2/orders/42 1
+host 10.9.0.1 2
+host 10.9.0.2 1
+host 10.9.0.3 1
+hour 21 4 1

@@ -1,0 +1,23 @@
+total 5
+malformed 0
+bytes 450
+unique_visitors 4
+requested_files 5
+not_found 0
+static_requests 0
+status 200 1
+status 500 1
+status 502 1
+status 503 1
+status 504 1
+requested /api/orders 1
+requested /api/pay 1
+requested /api/search 1
+requested /api/users 1
+requested /healthz 1
+host 10.1.0.1 2
+host 10.1.0.2 1
+host 10.1.0.3 1
+host 10.1.0.4 1
+hour 14 3 3
+hour 15 2 1

@@ -1,0 +1,11 @@
+total 7
+malformed 0
+bytes 840
+unique_visitors 1
+requested_files 1
+not_found 0
+static_requests 0
+status 200 7
+requested /resource 7
+host 10.4.0.1 7
+hour 12 7 0

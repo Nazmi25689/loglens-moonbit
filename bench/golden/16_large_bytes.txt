@@ -1,0 +1,15 @@
+total 3
+malformed 0
+bytes 3500000000
+unique_visitors 3
+requested_files 3
+not_found 0
+static_requests 3
+status 200 3
+requested /archive/a.zip 1
+requested /archive/b.zip 1
+requested /video/clip.mp4 1
+host 10.7.0.1 1
+host 10.7.0.2 1
+host 10.7.0.3 1
+hour 20 3 0

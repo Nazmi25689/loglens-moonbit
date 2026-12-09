@@ -1,0 +1,17 @@
+total 4
+malformed 0
+bytes 3752
+unique_visitors 3
+requested_files 3
+not_found 0
+static_requests 0
+status 200 3
+status 302 1
+requested /about 1
+requested /index.html 2
+requested /login 1
+host 10.0.0.2 1
+host 192.168.1.10 2
+host 192.168.1.11 1
+hour 9 2 0
+hour 10 2 0

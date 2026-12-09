@@ -1,0 +1,20 @@
+total 7
+malformed 0
+bytes 97272
+unique_visitors 4
+requested_files 7
+not_found 0
+static_requests 5
+status 200 7
+requested /api/data 1
+requested /app.css 1
+requested /app.js 1
+requested /font.woff2 1
+requested /index.html 1
+requested /logo.png 1
+requested /manual.pdf 1
+host 192.0.2.1 2
+host 192.0.2.2 2
+host 192.0.2.3 1
+host 192.0.2.4 2
+hour 10 7 0

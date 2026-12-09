@@ -1,0 +1,34 @@
+total 195
+malformed 5
+bytes 342873
+unique_visitors 5
+requested_files 7
+not_found 48
+static_requests 57
+status 200 86
+status 304 21
+status 404 48
+status 500 22
+status 502 18
+requested /api/orders 27
+requested /api/users 28
+requested /app.js 28
+requested /healthz 28
+requested /index.html 28
+requested /missing 27
+requested /style.css?v=3 29
+host 10.0.0.5 40
+host 172.16.0.9 40
+host 192.168.1.10 40
+host 192.168.1.20 40
+host 203.0.113.7 35
+hour 8 20 8
+hour 9 19 10
+hour 10 20 7
+hour 11 19 10
+hour 12 20 9
+hour 13 19 8
+hour 14 20 9
+hour 15 19 10
+hour 16 20 6
+hour 17 19 11

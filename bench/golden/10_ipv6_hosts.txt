@@ -1,0 +1,17 @@
+total 4
+malformed 0
+bytes 832
+unique_visitors 3
+requested_files 4
+not_found 1
+static_requests 1
+status 200 3
+status 404 1
+requested /local 1
+requested /v4 1
+requested /v6 1
+requested /v6.css 1
+host 192.0.2.50 1
+host 2001:db8::1 2
+host ::1 1
+hour 16 4 1

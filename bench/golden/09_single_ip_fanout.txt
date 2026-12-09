@@ -1,0 +1,26 @@
+total 15
+malformed 0
+bytes 15360
+unique_visitors 1
+requested_files 15
+not_found 0
+static_requests 0
+status 200 12
+status 403 3
+requested /endpoint/00 1
+requested /endpoint/01 1
+requested /endpoint/02 1
+requested /endpoint/03 1
+requested /endpoint/04 1
+requested /endpoint/05 1
+requested /endpoint/06 1
+requested /endpoint/07 1
+requested /endpoint/08 1
+requested /endpoint/09 1
+requested /endpoint/10 1
+requested /endpoint/11 1
+requested /endpoint/12 1
+requested /endpoint/13 1
+requested /endpoint/14 1
+host 198.51.100.99 15
+hour 13 15 3

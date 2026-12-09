@@ -1,0 +1,17 @@
+total 4
+malformed 0
+bytes 800
+unique_visitors 3
+requested_files 3
+not_found 3
+static_requests 0
+status 200 1
+status 404 3
+requested /missing-a 2
+requested /missing-b 1
+requested /ok 1
+host 203.0.113.10 2
+host 203.0.113.11 1
+host 203.0.113.12 1
+hour 11 3 3
+hour 12 1 0

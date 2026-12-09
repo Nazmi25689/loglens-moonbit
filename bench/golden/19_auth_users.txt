@@ -1,0 +1,18 @@
+total 4
+malformed 0
+bytes 6784
+unique_visitors 4
+requested_files 4
+not_found 0
+static_requests 0
+status 200 3
+status 401 1
+requested /admin 1
+requested /deploy 1
+requested /metrics 1
+requested /secret 1
+host 10.10.0.1 1
+host 10.10.0.2 1
+host 10.10.0.3 1
+host 10.10.0.4 1
+hour 22 4 1

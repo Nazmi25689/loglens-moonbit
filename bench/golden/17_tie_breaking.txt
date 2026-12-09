@@ -1,0 +1,17 @@
+total 4
+malformed 0
+bytes 40
+unique_visitors 4
+requested_files 4
+not_found 0
+static_requests 0
+status 200 4
+requested /a 1
+requested /b 1
+requested /m 1
+requested /z 1
+host 10.8.0.1 1
+host 10.8.0.10 1
+host 10.8.0.2 1
+host 10.8.0.3 1
+hour 19 4 0

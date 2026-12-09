@@ -1,0 +1,15 @@
+total 3
+malformed 0
+bytes 7168
+unique_visitors 2
+requested_files 3
+not_found 0
+static_requests 1
+status 200 3
+requested / 1
+requested /app.css 1
+requested /docs 1
+host 198.51.100.1 2
+host 198.51.100.2 1
+hour 8 2 0
+hour 9 1 0
