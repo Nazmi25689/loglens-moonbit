@@ -175,7 +175,7 @@ loglens serve --port 8080
 |---|---|---|---|
 | T1 | 流式读取 | +400 行 | DONE(Nazmi25689) |
 | T2 | nginx error 方言 | +250 行 | DONE(Nazmi25689) |
-| T3 | gzip 输入 | +600 行 | TODO |
+| T3 | gzip 输入 | +600 行 | WIP(Nazmi25689) |
 | T4 | 查询层 v0 | +3,000 行 | TODO |
 | T5 | goaccess 对拍基准 | +300 行 + 数据 | TODO |
 | T6 | TUI 或 wasm 仪表盘 | +2,000 行 | TODO |
