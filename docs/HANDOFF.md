@@ -17,7 +17,7 @@ cd loglens-moonbit
 moon version                 # 需要 MoonBit 工具链；没有先装：https://www.moonbitlang.com/download
 moon fmt --check             # 必须 0 输出
 moon check --deny-warn       # 必须 ok
-moon test --target wasm-gc   # 必须 33 passed
+moon test --target wasm-gc   # 必须 145 passed
 
 # 看它现在能干什么
 moon run cmd/main --target native -- examples/access.log
@@ -39,16 +39,16 @@ moon.mod: Nazmi25689/loglens 0.2.0   preferred_target = native   零第三方依
 
 | 指标 | 当前值 |
 |---|---|
-| MoonBit 源码 | 5,270 行（库 4,953 + CLI 317） |
-| 测试 | 2,501 行 / **102 个用例** |
+| MoonBit 源码 | 6,473 行（库 6,013 + CLI 460） |
+| 测试 | 3,621 行 / **145 个用例**（测试占比 35.9%） |
 | 文档 | README + AGENTS + conformance 台账 + 本文件 |
-| 公开 API | 81 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
+| 公开 API | 98 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
 | 支持的方言 | 5 种（CLF/Combined、JSON-lines、nginx-error、Caddy、Traefik） |
 | 外部对拍样本 | 20（`bench/corpus/` + `bench/golden/` + `bench/verify_goaccess.sh` + CI 对拍） |
-| 界面 | 无 |
+| 界面 | 3 种：`--html` 自包含仪表盘（内联 SVG）、`--tui` 终端面板、`serve` 本地 HTTP 实时面板 + `/api/query` |
 
-**能做**：5 种方言（CLF/Combined、JSON-lines、nginx-error 多行折叠、Caddy、Traefik）自动识别与解析、流式增量读取与聚合、gzip 自动解压、查询层 DSL（词法/AST/递归下降/Thompson NFA 正则/索引下推）、20 份真实形态样本与 goaccess 对拍、文本/JSON 报告、部署前后 5xx 比对、对拍视图、17 类坏行归因。
-**不能做**：任何界面。
+**能做**：5 种方言（CLF/Combined、JSON-lines、nginx-error 多行折叠、Caddy、Traefik）自动识别与解析、流式增量读取与聚合、gzip 自动解压、查询层 DSL（词法/AST/递归下降/Thompson NFA 正则/索引下推）、20 份真实形态样本与 goaccess 对拍、文本/JSON/HTML/TUI 报告、`serve` 实时面板与查询 API、部署前后 5xx 比对（含 HTML/TUI 视图）、对拍视图、17 类坏行归因。
+**不能做**：`--follow` 实时追尾（`serve` 启动时一次性加载）、1 GB 吞吐基准尚未发布。
 
 ---
 
@@ -91,11 +91,11 @@ loglens serve --port 8080
 
 | 指标 | 现在 | 目标 |
 |---|---|---|
-| MoonBit 总行数 | 7,771 | ≥10,000 |
-| 测试用例 | 102 | ≥120 |
+| MoonBit 总行数 | 10,094 | ≥10,000 |
+| 测试用例 | 145 | ≥120 |
 | 方言数 | 5 | ≥5 |
 | 外部对拍样本 | 20 | ≥20 |
-| 可演示界面 | 无 | 1 |
+| 可演示界面 | 3（HTML / TUI / serve） | 1 |
 
 ---
 
@@ -146,8 +146,10 @@ loglens serve --port 8080
 | `query_parse.mbt` | 523 | 递归下降解析器与类型/正则语义校验 | 稳定 |
 | `query_index.mbt` | 355 | 倒排/分桶索引与谓词下推 | 稳定 |
 | `query_eval.mbt` | 536 | 查询求值、`format_query_table`、`json_query_table` | 稳定 |
-| `cmd/main/main.mbt` | 317 | 参数、`query` 子命令、流式文件 IO、透明 `.gz` 解压、退出码 | 稳定 |
-| 11 个 `*_wbtest.mbt` | 2,501 | 102 个用例 | 覆盖上述全部 |
+| `dashboard.mbt` | 828 | HTML 仪表盘 / 部署对比 / 查询结果页（内联 SVG、零 CDN、XSS 转义）与 TUI 面板 | 稳定 |
+| `serve_router.mbt` | 232 | `serve` 的纯函数路由：`ServeState`、`route_request`、URL 解码、`HttpReply` | 稳定 |
+| `cmd/main/main.mbt` | 460 | 参数、`query`/`compare`/`serve` 子命令、`--html`/`--tui`/`--out`、流式文件 IO、透明 `.gz` 解压、HTTP 套接字外壳、退出码 | 稳定 |
+| 13 个 `*_wbtest.mbt` | 3,621 | 145 个用例 | 覆盖上述全部 |
 
 改动的三条安全线：
 
@@ -175,6 +177,7 @@ loglens serve --port 8080
 | T4 | 查询层 v0 | `query_lexer.mbt`/`query_regex.mbt`/`query_ast.mbt`/`query_parse.mbt`/`query_index.mbt`/`query_eval.mbt`、`query_wbtest.mbt`（34 例，含词法/正则/递归下降/索引下推等价/空结果/除零/溢出/与 conformance 一致）、CLI `query` 子命令与 CI `Query DSL` 步骤 |
 | 方言扩展 | Caddy 与 Traefik JSON 访问日志 | `caddy_traefik.mbt`、`caddy_traefik_wbtest.mbt`（5 例）、`examples/caddy.jsonl`、`examples/traefik.jsonl`、5 方言自动识别、台账 D10 与 CI 步骤 |
 | T5 | goaccess 对拍基准 | `bench/README.md`、`bench/jq/conformance.jq`、`bench/corpus/*.log`（20 份）、`bench/golden/*.txt`（20 份）、`bench/verify_goaccess.sh`、`conformance_wbtest.mbt`（8 例）、台账 D11 与 CI 对拍步骤 |
+| T6 | HTML / TUI / serve 三种界面 | `dashboard.mbt`、`serve_router.mbt`、`dashboard_wbtest.mbt`（27 例：XSS 转义、`</script>` 逃逸、IEC 字节、2.1M 百分比、SVG 空态/截断/配色、TUI 宽度钳制与对齐、5 方言一致）、`serve_router_wbtest.mbt`（16 例：URL 解码、路由/400/404、自动方言、与 CI 断言同源的 examples 合约）、CI 步骤 `HTML/TUI dashboard`、`Comparison and query UI`、`Live serve run/assert`、台账 D12 |
 
 ---
 
@@ -190,8 +193,8 @@ loglens serve --port 8080
 | T3 | gzip 输入 | +600 行 | DONE(Nazmi25689) |
 | T4 | 查询层 v0 | +3,000 行 | DONE(Nazmi25689) |
 | T5 | goaccess 对拍基准 | +300 行 + 数据 | DONE(Nazmi25689) |
-| T6 | TUI 或 wasm 仪表盘 | +2,000 行 | WIP(Nazmi25689) |
-| T7 | 开发历程 + 发布 | +200 行文档 | TODO |
+| T6 | TUI 或 wasm 仪表盘 | +2,000 行 | DONE(Nazmi25689) |
+| T7 | 开发历程 + 发布 | +200 行文档 | WIP(Nazmi25689) |
 
 ### T1 流式读取
 
@@ -337,6 +340,7 @@ test "名字" { inspect(1 + 1, content="2") }   // inspect 断言值；assert_eq
 |---|---|---|---|
 | 2026-12-08 | 初始实现（见 git log） | 绿 | 33 用例 / 1,800 行 / 零依赖 |
 | 2026-12-09 | Nazmi25689 | 绿（wasm-gc 33/33，native 交 CI） | 认领 T1 |
+| 2026-12-09 11:51 | Nazmi25689 | 远端 `2cb3f2e` 绿（102/102，7,771 行，5 方言，20 基准） | 暂停于 T6 进行中：已推 T4(`0eed316`)、Caddy/Traefik(`5cc3780`)、T5(`fb238bf`/`2cb3f2e`)；本地未提交 `dashboard.mbt`（413 行，待 check）与 `cmd/main/moon.pkg`（引入 `@http`/`@socket`/`@percent`）；剩余：完成 T6（接入 `cmd/main/main.mbt` `--html`/`--tui`/`--out`/`serve`、`dashboard_wbtest.mbt` 使总行数 ≥10,000 且测试 ≥30%/≥120 例、CI、推送）与 T7（`docs/DEVLOG.md`、`README.md`、`moon package`、DoD 与 CI 终检） |
 
 ---
 

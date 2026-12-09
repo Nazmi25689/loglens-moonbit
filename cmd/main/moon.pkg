@@ -1,6 +1,8 @@
 import {
   "Nazmi25689/loglens",
   "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/async/socket",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
 }

@@ -162,6 +162,78 @@ jobs:
         run: |
           jq -e '.total == 4 and .malformed == 1 and .not_found == 1 and .static_requests == 1' caddy_report.json
           jq -e '.total == 4 and .malformed == 1 and .not_found == 1 and .static_requests == 1' traefik_report.json
+      - name: HTML dashboard run
+        run: |
+          moon run cmd/main --target native -- --html --out report.html examples/access.log
+          wc -c report.html
+      - name: HTML dashboard assert
+        run: |
+          test -s report.html
+          head -c 15 report.html | grep -q '<!DOCTYPE html>'
+          grep -q '<title>LogLens - examples/access.log</title>' report.html
+          grep -q '<svg' report.html
+          grep -q 'id="loglens-data"' report.html
+          grep -q 'Valid Requests</div><div class="kpi-val">11</div><div class="kpi-sub">Malformed: 1</div>' report.html
+          grep -q '4xx / 5xx Errors</div><div class="kpi-val">3</div>' report.html
+      - name: TUI dashboard run
+        run: |
+          moon run cmd/main --target native -- --tui examples/access.log > tui.txt
+          cat tui.txt
+      - name: TUI dashboard assert
+        run: |
+          grep -q 'LogLens TUI Dashboard  |  valid=11  malformed=1' tui.txt
+          grep -q 'errors=3 (27.2%)  404=1  static=1' tui.txt
+          grep -q 'missing-quote: 1' tui.txt
+          head -n 1 tui.txt | grep -q '┌'
+          tail -n 1 tui.txt | grep -q '└'
+      - name: Comparison and query UI run
+        run: |
+          moon run cmd/main --target native -- compare --html --out compare.html examples/before.log examples/after.log
+          moon run cmd/main --target native -- compare --tui examples/before.log examples/after.log > compare_tui.txt
+          moon run cmd/main --target native -- query 'status >= 200 and path ~ "/api/*" | group by path | top 5 by requests' --html --out query.html examples/access.log
+          cat compare_tui.txt
+      - name: Comparison and query UI assert
+        run: |
+          grep -q '<code>/api/orders</code>' compare.html
+          grep -q '<td class="num pos">+5000 bps</td>' compare.html
+          grep -q '0/2->1/2 +5000 bps' compare_tui.txt
+          grep -q '<th>path</th>' query.html
+          grep -q '<td><code>/api/users</code></td>' query.html
+      - name: Conflicting UI flags exit non-zero with empty stdout
+        run: |
+          set +e
+          moon run cmd/main --target native -- --html --tui examples/access.log > out_ui.txt 2> err_ui.txt
+          code=$?
+          set -e
+          test "$code" -ne 0
+          test ! -s out_ui.txt
+          grep -q 'mutually exclusive' err_ui.txt
+      - name: Live serve run
+        run: |
+          BIN=$(find _build/native -type f -name 'main.exe' -path '*cmd/main*' | head -n 1)
+          echo "binary: $BIN"
+          "$BIN" serve --port 18080 examples/access.log > serve.log 2>&1 &
+          PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:18080/health > health.json; then break; fi
+            sleep 1
+          done
+          curl -s http://127.0.0.1:18080/ > serve_index.html
+          curl -s http://127.0.0.1:18080/api/stats > api_stats.json
+          curl -s --get --data-urlencode 'q=status >= 500 | group by host' http://127.0.0.1:18080/api/query > api_query.json
+          curl -s -o api_bad.json -w '%{http_code}' --get --data-urlencode 'q=status = 500' http://127.0.0.1:18080/api/query > bad_code.txt
+          curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/nope > nope_code.txt
+          kill $PID || true
+          cat serve.log health.json api_query.json api_bad.json
+      - name: Live serve assert
+        run: |
+          jq -e '.status == "ok" and .entries == 11 and .malformed == 1' health.json
+          jq -e '.total == 11 and .malformed == 1 and .not_found == 1' api_stats.json
+          jq -e '.matched == 1 and .rows[0].host == "192.168.1.10"' api_query.json
+          test "$(cat bad_code.txt)" = "400"
+          jq -e '.error | startswith("line 1:8:")' api_bad.json
+          test "$(cat nope_code.txt)" = "404"
+          grep -q 'Live Server API' serve_index.html
       - name: Conformance 20-sample golden diff
         run: bash bench/verify_goaccess.sh
       - name: GoAccess differential benchmark
