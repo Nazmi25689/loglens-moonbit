@@ -77,7 +77,7 @@ jobs:
           moon run cmd/main --target native -- --json --out via_out.json examples/access.log
           diff direct.json via_out.json
           moon run cmd/main --target native -- --html --out static.html examples/access.log
-          grep -q '<!doctype html>' static.html
+          grep -qi '<!doctype html>' static.html
           if grep -q 'Query DSL Explorer' static.html; then
             echo "a saved page must not ship the live explorer"
             exit 1

@@ -29,7 +29,10 @@ fn usage(to_stderr : Bool) -> Unit {
 async fn write_output_or_exit(out_path : String?, text : String) -> Unit {
   match out_path {
     Some(dest) =>
-      @fs.write_text(dest, text) catch {
+      // `println` on the stdout path terminates the document with a newline;
+      // a file written without it differs by one byte and breaks `diff`
+      // against a redirected run, so both paths end the same way.
+      @fs.write_text(dest, text + "\n") catch {
         _ => {
           eprintln("loglens: cannot write file: \{dest}")
           @env.exit(1)
