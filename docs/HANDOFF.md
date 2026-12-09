@@ -12,7 +12,7 @@
 |---|---|
 | 项目 | LogLens：MoonBit 写的日志采集与查询系统，对标 goaccess |
 | 形态 | 当前是**单文件 CLF/JSON-lines 分析 CLI**，还不是系统 |
-| 代码量 | 1,800 行 MoonBit（源码 1,177 / 测试 623），文档 312 行 |
+| 代码量 | 1,800 行 MoonBit（源码 1,177 / 测试 623），文档 578 行 |
 | 测试 | 33 个用例，`moon test --target wasm-gc` 全绿 |
 | 门禁 | `moon fmt --check`、`moon check --deny-warn`、`moon info` 快照、三后端测试、CLI 六项契约，CI 全绿 |
 | 依赖 | 零第三方依赖（只用 MoonBit core） |
@@ -63,7 +63,7 @@
 ## 3. 现状事实（更新文档时同步这一节）
 
 ```
-HEAD: a2af8e6  提交总数: 26  CI: 绿（check + cli 两条作业）
+HEAD: 见 `git log -1`    提交总数: 27+    CI: 绿（check + cli 两条作业）
 moon.mod: Nazmi25689/loglens 0.2.0, preferred_target = native, 无依赖
 ```
 
