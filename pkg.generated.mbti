@@ -14,6 +14,8 @@ pub fn build_log_index(Array[LogEntry], malformed? : Int32) -> LogIndex
 
 pub fn build_log_index_from_text(String, LogFormat?) -> LogIndex
 
+pub fn classify_caddy_line(String) -> LineResult
+
 pub fn classify_json_line(String) -> LineResult
 
 pub fn classify_line(String) -> LineResult
@@ -21,6 +23,8 @@ pub fn classify_line(String) -> LineResult
 pub fn classify_line_as(String, LogFormat) -> LineResult
 
 pub fn classify_nginx_error_line(String) -> LineResult
+
+pub fn classify_traefik_line(String) -> LineResult
 
 pub fn compare_logs(String, String, Int32) -> Comparison
 
@@ -33,6 +37,8 @@ pub fn conformance_view(Stats) -> String
 pub fn crc32(BytesView) -> UInt32
 
 pub fn detect_format(String) -> LogFormat
+
+pub fn detect_json_dialect(String) -> LogFormat
 
 pub fn eval_query_full_scan(Array[LogEntry], Int32, QueryPlan) -> QueryTable
 
@@ -202,6 +208,8 @@ pub enum LogFormat {
   Clf
   Json
   NginxError
+  Caddy
+  Traefik
 }
 
 pub struct LogIndex {

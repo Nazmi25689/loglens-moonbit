@@ -8,6 +8,10 @@ pub enum LogFormat {
   Json
   /// Nginx `error_log` records, including multiline continuation traces.
   NginxError
+  /// Caddy v2 JSON access logs (`{"request":{...},"status":...,"size":...}`).
+  Caddy
+  /// Traefik JSON access logs (`ClientHost`/`DownstreamStatus`/`RequestPath`).
+  Traefik
 }
 
 ///|
@@ -16,13 +20,16 @@ pub fn format_label(format : LogFormat) -> String {
     Clf => "clf"
     Json => "json"
     NginxError => "nginx-error"
+    Caddy => "caddy"
+    Traefik => "traefik"
   }
 }
 
 ///|
 /// Pick a format from the content: the first non-blank line decides. A JSON log
-/// starts with `{`, an nginx error log starts with `YYYY/MM/DD HH:MM:SS`, and
-/// anything else is treated as CLF, the historical default.
+/// starts with `{` (refined to Caddy / Traefik / generic JSON by top-level keys),
+/// an nginx error log starts with `YYYY/MM/DD HH:MM:SS`, and anything else is
+/// treated as CLF, the historical default.
 pub fn detect_format(content : String) -> LogFormat {
   for raw in content.split("\n") {
     let trimmed = raw.to_owned().trim().to_owned()
@@ -30,7 +37,7 @@ pub fn detect_format(content : String) -> LogFormat {
       continue
     }
     if trimmed.has_prefix("{") {
-      return Json
+      return detect_json_dialect(trimmed)
     }
     if is_nginx_error_start(trimmed) {
       return NginxError
@@ -189,6 +196,8 @@ pub fn classify_line_as(raw_line : String, format : LogFormat) -> LineResult {
     Clf => classify_line(raw_line)
     Json => classify_json_line(raw_line)
     NginxError => classify_nginx_error_line(raw_line)
+    Caddy => classify_caddy_line(raw_line)
+    Traefik => classify_traefik_line(raw_line)
   }
 }
 
@@ -200,6 +209,8 @@ pub fn format_of_label(text : String) -> LogFormat? {
     "clf" | "common" => Some(Clf)
     "json" | "jsonl" => Some(Json)
     "nginx-error" | "nginx_error" => Some(NginxError)
+    "caddy" => Some(Caddy)
+    "traefik" => Some(Traefik)
     _ => None
   }
 }

@@ -1,0 +1,5 @@
+{"level":"info","ts":"2026-12-07T10:00:01+08:00","logger":"http.log.access","request":{"remote_ip":"192.168.1.10","remote_port":"51001","client_ip":"192.168.1.10","proto":"HTTP/2.0","method":"GET","host":"example.com","uri":"/index.html"},"size":2326,"status":200}
+{"level":"info","ts":"2026-12-07T10:01:12+08:00","logger":"http.log.access","request":{"remote_ip":"10.0.0.1","remote_port":"51002","proto":"HTTP/2.0","method":"POST","host":"example.com","uri":"/api/orders"},"size":512,"status":500}
+{"level":"info","ts":"2026-12-07T10:02:05+08:00","logger":"http.log.access","request":{"client_ip":"203.0.113.7","proto":"HTTP/1.1","method":"GET","uri":"/missing"},"size":0,"status":404}
+{"level":"info","ts":"2026-12-07T11:03:00+08:00","logger":"http.log.access","request":{"remote_ip":"172.16.0.5","proto":"HTTP/2.0","method":"GET","uri":"/style.css?v=2"},"size":1024,"status":200}
+{"level":"error","ts":"2026-12-07T11:04:00+08:00","logger":"http.log.access","status":200}

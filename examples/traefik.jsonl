@@ -1,0 +1,5 @@
+{"ClientAddr":"192.168.1.10:41001","ClientHost":"192.168.1.10","DownstreamContentSize":2326,"DownstreamStatus":200,"RequestMethod":"GET","RequestPath":"/index.html","RequestProtocol":"HTTP/1.1","StartLocal":"2026-12-07T10:00:01+08:00"}
+{"ClientAddr":"10.0.0.1:41002","ClientHost":"10.0.0.1","DownstreamContentSize":512,"DownstreamStatus":502,"RequestMethod":"POST","RequestPath":"/api/orders","RequestProtocol":"HTTP/1.1","StartLocal":"2026-12-07T10:01:12+08:00"}
+{"ClientAddr":"203.0.113.7:41003","DownstreamContentSize":0,"DownstreamStatus":404,"RequestMethod":"GET","RequestPath":"/missing","RequestProtocol":"HTTP/1.1","StartLocal":"2026-12-07T10:02:05+08:00"}
+{"ClientAddr":"[2001:db8::1]:41004","DownstreamContentSize":1024,"DownstreamStatus":200,"RequestMethod":"GET","RequestPath":"/app.js","RequestProtocol":"HTTP/2.0","StartLocal":"2026-12-07T11:03:00+08:00"}
+{"ClientHost":"10.0.0.9","DownstreamStatus":999,"RequestPath":"/bad"}

@@ -117,7 +117,7 @@ fn Aggregator::ingest_line(self : Aggregator, line : String) -> Unit {
         return
       }
       let detected = if trimmed.has_prefix("{") {
-        Json
+        detect_json_dialect(trimmed)
       } else if is_nginx_error_start(trimmed) {
         NginxError
       } else {
