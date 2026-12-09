@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-set -euo pipefail
-
+#
 # Two jobs:
-#   1. lock our own numbers: 20 corpus files against bench/golden/*.txt
+#   1. lock our own numbers: every corpus file against bench/golden/*.txt
 #   2. differential against goaccess, when it is installed
 #
-# The differential excludes the documented divergences (D1 unique_visitors,
-# D2 static_requests, D11 per-hour errors) and can be limited to one section by
-# MODE=scalars|panels, so a red CI step names which half disagrees.
+# Every sample is visited even after a failure, and the exit code is summarised
+# at the end: a differential that stops at the first disagreement hides the
+# other nineteen, which is exactly the information needed to fix the mapping.
+#
+# MODE=scalars|panels|all limits the differential to one half of the view, so a
+# red CI step names which half disagrees.
+
+set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
@@ -15,6 +19,15 @@ cd "$ROOT_DIR"
 MODE="${MODE:-all}"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
+
+FAILURES=0
+FAILED_NAMES=""
+
+record_failure() {
+  FAILURES=$((FAILURES + 1))
+  FAILED_NAMES="$FAILED_NAMES ${1}"
+  echo "FAIL: ${1}"
+}
 
 # goaccess needs to be told whether the sample carries referer/user-agent
 # fields: COMBINED on a plain CLF line makes every line a parse failure.
@@ -50,33 +63,56 @@ select_section() {
   esac
 }
 
-COUNT=0
+SAMPLES=0
 for corpus in bench/corpus/*.log; do
   name="$(basename "$corpus" .log)"
   golden="bench/golden/${name}.txt"
   ours="${TMP_DIR}/${name}.ours.txt"
+  SAMPLES=$((SAMPLES + 1))
 
-  moon run cmd/main --target native -- --conformance "$corpus" > "$ours"
-  diff -u "$golden" "$ours"
-  COUNT=$((COUNT + 1))
+  if ! moon run cmd/main --target native -- --conformance "$corpus" >"$ours" 2>"${TMP_DIR}/${name}.err"; then
+    record_failure "${name}: loglens exited non-zero"
+    sed -n '1,5p' "${TMP_DIR}/${name}.err"
+    continue
+  fi
 
-  if command -v goaccess >/dev/null 2>&1; then
-    ga_json="${TMP_DIR}/${name}.goaccess.json"
-    ga_txt="${TMP_DIR}/${name}.goaccess.txt"
+  if ! diff -u "$golden" "$ours"; then
+    record_failure "${name}: golden view differs"
+  fi
 
-    goaccess "$corpus" \
-      --log-format="$(detect_format "$corpus")" \
-      --date-format='%d/%b/%Y' \
-      --time-format='%H:%M:%S' \
-      --output="$ga_json" >/dev/null 2>&1
+  if ! command -v goaccess >/dev/null 2>&1; then
+    continue
+  fi
 
-    jq -r -f bench/jq/conformance.jq "$ga_json" > "$ga_txt"
+  ga_json="${TMP_DIR}/${name}.goaccess.json"
+  ga_txt="${TMP_DIR}/${name}.goaccess.txt"
 
-    normalize "$ours" | select_section > "${TMP_DIR}/ours.sec"
-    normalize "$ga_txt" | select_section > "${TMP_DIR}/ga.sec"
+  if ! goaccess "$corpus" \
+    --log-format="$(detect_format "$corpus")" \
+    --date-format='%d/%b/%Y' \
+    --time-format='%H:%M:%S' \
+    --output="$ga_json" >/dev/null 2>&1; then
+    record_failure "${name}: goaccess exited non-zero"
+    continue
+  fi
 
-    diff -u "${TMP_DIR}/ga.sec" "${TMP_DIR}/ours.sec"
+  if ! jq -r -f bench/jq/conformance.jq "$ga_json" >"$ga_txt"; then
+    record_failure "${name}: jq mapping failed"
+    continue
+  fi
+
+  normalize "$ours" | select_section >"${TMP_DIR}/${name}.ours.sec"
+  normalize "$ga_txt" | select_section >"${TMP_DIR}/${name}.ga.sec"
+
+  if ! diff -u "${TMP_DIR}/${name}.ga.sec" "${TMP_DIR}/${name}.ours.sec"; then
+    record_failure "${name}: differential (${MODE})"
   fi
 done
 
-echo "Verified ${COUNT} conformance benchmark samples (mode: ${MODE})."
+echo
+if [ "$FAILURES" -ne 0 ]; then
+  echo "${FAILURES} check(s) failed across:${FAILED_NAMES}"
+  echo "(samples visited: ${SAMPLES}, mode: ${MODE})"
+  exit 1
+fi
+echo "Verified ${SAMPLES} samples cleanly (mode: ${MODE})."

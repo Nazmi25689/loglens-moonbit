@@ -38,13 +38,26 @@ analyzes with `top_n = 0`.
 | `malformed` | `general.failed_requests` | non-blank lines that did not parse |
 | `bytes` | `general.bandwidth` | sum of the CLF byte field, `-` counted as 0 |
 | `unique_visitors` | `general.unique_visitors` | distinct client address (see D1) |
-| `requested_files` | `general.requested_files` | distinct request paths, query string kept |
+| `requested_files` | `panels.requests` ∪ `panels.static_requests` ∪ `panels.not_found`, distinct paths | distinct request paths, query string kept |
 | `not_found` | `panels.not_found` | responses with status 404 |
 | `static_requests` | `general.static_requests` | path extension in `is_static_path` (see D2) |
 | `status` | `panels.status_codes` | hits per status code |
-| `requested` | `panels.requests` | hits per raw path |
+| `requested` | the same three panels, grouped by path and summed | hits per raw path |
 | `host` | `panels.hosts` | hits per client address |
 | `hour` | `panels.visit_time` | requests and 4xx+ per hour, taken from `[date]` as written |
+
+Two mapping details are easy to get wrong, and both were caught by running the
+differential rather than by reading the goaccess docs:
+
+1. `general.requested_files` **does not exist** in goaccess 1.9 JSON, so the
+   count is derived from the panels instead of read from `general`.
+2. goaccess splits one logical request table into three panels: `requests`
+   (dynamic pages), `static_requests` (assets) and `not_found` (404s). Reading
+   only `requests` silently drops every asset, so the union is what both the
+   `requested` panel and `requested_files` are built from.
+
+`bench/jq/conformance.jq` implements exactly this; its header comment states the
+same reasoning next to the code.
 
 ## Known divergences
 
