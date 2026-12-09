@@ -17,15 +17,16 @@ cd loglens-moonbit
 moon version                 # 需要 MoonBit 工具链；没有先装：https://www.moonbitlang.com/download
 moon fmt --check             # 必须 0 输出
 moon check --deny-warn       # 必须 ok
-moon test --target wasm-gc   # 必须 33 passed
+moon test --target wasm-gc   # 必须 110 passed
 
 # 看它现在能干什么
 moon run cmd/main --target native -- examples/access.log
 moon run cmd/main --target native -- --json examples/access.log | jq .total
+moon run cmd/main --target native -- --html examples/access.log > report.html
 moon run cmd/main --target native -- --conformance examples/access.log
 ```
 
-四条命令都过 → 基线是绿的 → 读第 6 节的 **T1**，从那里开始。
+四条命令都过 → 基线是绿的 → 读第 6 节，从 **T7**（唯一的剩余项）开始。
 任何一条不过 → 先修到绿，**不要在一棵红树上加功能**（见第 10 节"遇阻协议"）。
 
 ---
@@ -39,16 +40,16 @@ moon.mod: Nazmi25689/loglens 0.2.0   preferred_target = native   零第三方依
 
 | 指标 | 当前值 |
 |---|---|
-| MoonBit 源码 | 5,270 行（库 4,953 + CLI 317） |
-| 测试 | 2,501 行 / **102 个用例** |
+| MoonBit 源码 | 5,482 行（库 5,159 + CLI 323） |
+| 测试 | 2,612 行 / **110 个用例** |
 | 文档 | README + AGENTS + conformance 台账 + 本文件 |
 | 公开 API | 81 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
 | 支持的方言 | 5 种（CLF/Combined、JSON-lines、nginx-error、Caddy、Traefik） |
 | 外部对拍样本 | 20（`bench/corpus/` + `bench/golden/` + `bench/verify_goaccess.sh` + CI 对拍） |
-| 界面 | 无 |
+| 界面 | HTML 仪表盘（`--html`，单文件、内联 CSS/SVG、无脚本）；TUI 未做 |
 
 **能做**：5 种方言（CLF/Combined、JSON-lines、nginx-error 多行折叠、Caddy、Traefik）自动识别与解析、流式增量读取与聚合、gzip 自动解压、查询层 DSL（词法/AST/递归下降/Thompson NFA 正则/索引下推）、20 份真实形态样本与 goaccess 对拍、文本/JSON 报告、部署前后 5xx 比对、对拍视图、17 类坏行归因。
-**不能做**：任何界面。
+**不能做**：TUI（终端控制 API 未验证）；mooncakes 未发布。
 
 ---
 
@@ -190,8 +191,8 @@ loglens serve --port 8080
 | T3 | gzip 输入 | +600 行 | DONE(Nazmi25689) |
 | T4 | 查询层 v0 | +3,000 行 | DONE(Nazmi25689) |
 | T5 | goaccess 对拍基准 | +300 行 + 数据 | DONE(Nazmi25689) |
-| T6 | TUI 或 wasm 仪表盘 | +2,000 行 | WIP(Nazmi25689) |
-| T7 | 开发历程 + 发布 | +200 行文档 | TODO |
+| T6 | HTML 仪表盘（TUI 未做） | +260 行 | DONE(5b7b274) |
+| T7 | 开发历程与发布 | +200 行文档 | WIP：文章见 `docs/DEVELOPMENT.md`，发布待做 |
 
 ### T1 流式读取
 
