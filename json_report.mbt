@@ -71,6 +71,12 @@ pub fn json_report(stats : Stats) -> String {
   write_rows(out, stats.top_ips)
   out.write_string(",\"malformed_reasons\":")
   write_rows(out, stats.issues)
+  out.write_string(",\"method_counts\":")
+  write_rows(out, stats.method_counts)
+  out.write_string(",\"referrer_counts\":")
+  write_rows(out, stats.referrer_counts)
+  out.write_string(",\"agent_counts\":")
+  write_rows(out, stats.agent_counts)
   out.write_string("}")
   out.to_string()
 }

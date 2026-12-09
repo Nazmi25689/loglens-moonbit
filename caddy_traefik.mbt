@@ -152,7 +152,17 @@ pub fn classify_caddy_line(raw_line : String) -> LineResult {
     Some(value) => hour_from_caddy_ts(value)
     None => None
   }
-  Parsed({ ip, http_method, path, protocol, status, bytes, hour, })
+  Parsed({
+    ip,
+    http_method,
+    path,
+    protocol,
+    status,
+    bytes,
+    hour,
+    referrer: None,
+    agent: None,
+  })
 }
 
 ///|
@@ -236,5 +246,15 @@ pub fn classify_traefik_line(raw_line : String) -> LineResult {
       }
     None => None
   }
-  Parsed({ ip, http_method, path, protocol, status, bytes, hour, })
+  Parsed({
+    ip,
+    http_method,
+    path,
+    protocol,
+    status,
+    bytes,
+    hour,
+    referrer: None,
+    agent: None,
+  })
 }

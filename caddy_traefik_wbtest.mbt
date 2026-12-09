@@ -41,6 +41,8 @@ test "classify_caddy_line parses numeric epoch ts, port-stripped IP, and malform
         status: 204,
         bytes: 0L,
         hour: Some(10),
+        referrer: None,
+        agent: None,
       })
     _ => fail("expected Parsed entry")
   }
@@ -79,6 +81,8 @@ test "classify_traefik_line strips IPv4 and IPv6 ports and handles OriginStatus 
         status: 201,
         bytes: 64L,
         hour: Some(23),
+        referrer: None,
+        agent: None,
       })
     _ => fail("expected Parsed entry")
   }

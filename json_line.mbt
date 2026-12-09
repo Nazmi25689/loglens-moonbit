@@ -186,7 +186,43 @@ pub fn classify_json_line(raw_line : String) -> LineResult {
       }
     None => None
   }
-  Parsed({ ip, http_method: "", path, protocol: "", status, bytes, hour, })
+  let referrer = match pick(record, ["http_referer", "referer"]) {
+    Some(value) =>
+      match field_text(value) {
+        Some(text) =>
+          if text == "-" || text.length() == 0 {
+            None
+          } else {
+            Some(text)
+          }
+        None => None
+      }
+    None => None
+  }
+  let agent = match pick(record, ["http_user_agent", "user_agent"]) {
+    Some(value) =>
+      match field_text(value) {
+        Some(text) =>
+          if text == "-" || text.length() == 0 {
+            None
+          } else {
+            Some(text)
+          }
+        None => None
+      }
+    None => None
+  }
+  Parsed({
+    ip,
+    http_method: "",
+    path,
+    protocol: "",
+    status,
+    bytes,
+    hour,
+    referrer,
+    agent,
+  })
 }
 
 ///|

@@ -14,6 +14,11 @@ pub struct LogEntry {
   /// (no timezone conversion). None when the timestamp is missing or
   /// unparseable; such lines still count in every other statistic.
   hour : Int32?
+  /// Referer from the first Combined-format trailing field. None for plain
+  /// CLF lines and for the `-` placeholder.
+  referrer : String?
+  /// User agent from the second Combined-format trailing field.
+  agent : String?
 }
 
 ///|
@@ -270,6 +275,19 @@ pub fn classify_line(raw_line : String) -> LineResult {
   for i in 2..<path_end {
     path = path + " " + request[i]
   }
+  // Combined format appends a quoted referer and user agent after the byte
+  // count. `-` is the placeholder for "not recorded" and becomes None.
+  let quoted = quoted_segments(rest[second_quote + 1:].to_owned())
+  let referrer = if quoted.length() >= 1 && quoted[0] != "-" {
+    Some(quoted[0])
+  } else {
+    None
+  }
+  let agent = if quoted.length() >= 2 && quoted[1] != "-" {
+    Some(quoted[1])
+  } else {
+    None
+  }
   Parsed({
     ip: prefix[0],
     http_method: request[0],
@@ -282,7 +300,28 @@ pub fn classify_line(raw_line : String) -> LineResult {
     status,
     bytes,
     hour: parse_hour(line[:first_quote].to_owned()),
+    referrer,
+    agent,
   })
+}
+
+///|
+/// Quoted segments of `text`, in order. Used for the two optional Combined
+/// fields (referer, user agent).
+fn quoted_segments(text : String) -> Array[String] {
+  let out : Array[String] = []
+  let mut rest = text
+  while rest.find("\"") is Some(open) {
+    let after = rest[open + 1:].to_owned()
+    match after.find("\"") {
+      Some(close) => {
+        out.push(after[:close].to_owned())
+        rest = after[close + 1:].to_owned()
+      }
+      None => break
+    }
+  }
+  out
 }
 
 ///|

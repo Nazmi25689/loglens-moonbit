@@ -650,6 +650,8 @@ test "format_query_error and build_log_index work on direct LogEntry arrays" {
       status: 200,
       bytes: 4L,
       hour: Some(0),
+      referrer: None,
+      agent: None,
     },
   ]
   let idx = build_log_index(entries, malformed=2)

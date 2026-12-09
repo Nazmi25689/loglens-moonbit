@@ -264,5 +264,7 @@ pub fn classify_nginx_error_line(raw_line : String) -> LineResult {
     status,
     bytes: 0L,
     hour: Some(hour),
+    referrer: None,
+    agent: None,
   })
 }

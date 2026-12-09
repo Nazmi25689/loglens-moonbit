@@ -13,6 +13,9 @@ pub struct Aggregator {
   priv ip_counts : Map[String, Int32]
   priv hour_counts : Map[Int32, (Int32, Int32)]
   priv issue_counts : Map[String, Int32]
+  priv method_counts : Map[String, Int32]
+  priv referrer_counts : Map[String, Int32]
+  priv agent_counts : Map[String, Int32]
   priv mut total : Int32
   priv mut malformed : Int32
   priv mut total_bytes : Int64
@@ -35,6 +38,9 @@ fn aggregator_with_format(format : LogFormat?, top_n : Int32) -> Aggregator {
     ip_counts: Map([]),
     hour_counts: Map([]),
     issue_counts: Map([]),
+    method_counts: Map([]),
+    referrer_counts: Map([]),
+    agent_counts: Map([]),
     total: 0,
     malformed: 0,
     total_bytes: 0L,
@@ -87,6 +93,17 @@ fn Aggregator::apply_result(self : Aggregator, result : LineResult) -> Unit {
       bump(self.status_counts, entry.status.to_string())
       bump(self.path_counts, entry.path)
       bump(self.ip_counts, entry.ip)
+      if entry.http_method != "" {
+        bump(self.method_counts, entry.http_method)
+      }
+      match entry.referrer {
+        Some(value) => bump(self.referrer_counts, value)
+        None => ()
+      }
+      match entry.agent {
+        Some(value) => bump(self.agent_counts, value)
+        None => ()
+      }
     }
     Blank => ()
     Malformed(issue) => {
@@ -307,6 +324,9 @@ pub fn Aggregator::finish(self : Aggregator) -> Stats {
     error_count: self.error_count,
     not_found: self.not_found,
     static_requests: self.static_requests,
+    method_counts: ranked(self.method_counts, self.top_n),
+    referrer_counts: ranked(self.referrer_counts, self.top_n),
+    agent_counts: ranked(self.agent_counts, self.top_n),
     unique_ips: self.ip_counts.length(),
     unique_paths: self.path_counts.length(),
     status_counts: ranked(self.status_counts, 0),

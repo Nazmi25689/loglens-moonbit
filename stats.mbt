@@ -25,6 +25,12 @@ pub struct Stats {
   hourly : Array[(Int32, Int32, Int32)]
   /// Malformed-line count per `LineIssue` label, sorted by count descending.
   issues : Array[(String, Int32)]
+  /// Hits per HTTP method; empty when the dialect does not carry one.
+  method_counts : Array[(String, Int32)]
+  /// Top referers (Combined format only; the `-` placeholder is dropped).
+  referrer_counts : Array[(String, Int32)]
+  /// Top user agents (Combined format only).
+  agent_counts : Array[(String, Int32)]
 }
 
 ///|

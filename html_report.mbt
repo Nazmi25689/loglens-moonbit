@@ -191,6 +191,21 @@ pub fn html_report(stats : Stats, source : String) -> String {
     table_html("top paths", stats.top_paths, stats.total, "path"),
   )
   out.write_string(table_html("top hosts", stats.top_ips, stats.total, "host"))
+  if stats.method_counts.length() > 0 {
+    out.write_string(
+      table_html("methods", stats.method_counts, stats.total, "method"),
+    )
+  }
+  if stats.referrer_counts.length() > 0 {
+    out.write_string(
+      table_html("top referers", stats.referrer_counts, stats.total, "referer"),
+    )
+  }
+  if stats.agent_counts.length() > 0 {
+    out.write_string(
+      table_html("top user agents", stats.agent_counts, stats.total, "agent"),
+    )
+  }
   out.write_string(
     table_html("malformed by reason", stats.issues, stats.malformed, "reason"),
   )

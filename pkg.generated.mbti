@@ -208,6 +208,8 @@ pub struct LogEntry {
   status : Int32
   bytes : Int64
   hour : Int32?
+  referrer : String?
+  agent : String?
 }
 
 pub enum LogFormat {
@@ -356,6 +358,9 @@ pub struct Stats {
   top_ips : Array[(String, Int32)]
   hourly : Array[(Int32, Int32, Int32)]
   issues : Array[(String, Int32)]
+  method_counts : Array[(String, Int32)]
+  referrer_counts : Array[(String, Int32)]
+  agent_counts : Array[(String, Int32)]
 }
 
 // Type aliases

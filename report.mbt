@@ -64,6 +64,15 @@ pub fn text_report(stats : Stats) -> String {
   append_rows(out, "status distribution:", stats.status_counts, stats.total)
   append_rows(out, "top paths:", stats.top_paths, stats.total)
   append_rows(out, "top source IPs:", stats.top_ips, stats.total)
+  if stats.method_counts.length() > 0 {
+    append_rows(out, "methods:", stats.method_counts, stats.total)
+  }
+  if stats.referrer_counts.length() > 0 {
+    append_rows(out, "top referers:", stats.referrer_counts, stats.total)
+  }
+  if stats.agent_counts.length() > 0 {
+    append_rows(out, "top user agents:", stats.agent_counts, stats.total)
+  }
   if stats.issues.length() > 0 {
     out.write_string("\nmalformed by reason:\n")
     for row in stats.issues {
