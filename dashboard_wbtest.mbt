@@ -797,3 +797,12 @@ test "html_report is the dashboard minus the live explorer" {
   // Shared stylesheet: OS theme + narrow-screen rules come along for free.
   inspect(page.contains("prefers-color-scheme:light"), content="true")
 }
+
+///|
+test "human_bytes still answers after the report merge" {
+  inspect(human_bytes(0L), content="0 B")
+  inspect(human_bytes(1536L), content="1.5 KiB")
+  inspect(human_bytes(3000000000L), content="2.7 GiB")
+  // The historical name and the dashboard helper must not drift apart.
+  inspect(human_bytes(1048576L), content=format_bytes_human(1048576L))
+}

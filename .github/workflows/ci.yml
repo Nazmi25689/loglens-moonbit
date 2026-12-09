@@ -71,6 +71,17 @@ jobs:
         run: |
           jq -e '.total == 5 and .malformed == 1 and .error_count == 4 and .static_requests == 1' nginx_error.json
           jq -e '.malformed_reasons == [{"key":"nginx-bad-level","count":1}]' nginx_error.json
+      - name: --out matches stdout byte for byte
+        run: |
+          moon run cmd/main --target native -- --json examples/access.log > direct.json
+          moon run cmd/main --target native -- --json --out via_out.json examples/access.log
+          diff direct.json via_out.json
+          moon run cmd/main --target native -- --html --out static.html examples/access.log
+          grep -q '<!doctype html>' static.html
+          if grep -q 'Query DSL Explorer' static.html; then
+            echo "a saved page must not ship the live explorer"
+            exit 1
+          fi
       - name: HTML dashboard run
         run: |
           moon run cmd/main --target native -- --html --out report.html examples/access.log
