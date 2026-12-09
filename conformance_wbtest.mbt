@@ -276,3 +276,42 @@ test "conformance_view handles 200-line mixed burst consistently with streaming 
   assert_eq(q_status.matched_entries, 195)
   assert_eq(q_status.malformed, 5)
 }
+
+///|
+/// Byte-for-byte content of `bench/corpus/12_blank_lines.log`, the sample that
+/// made the golden diff fail: two whitespace-only lines around two real
+/// entries.
+const BLANK_MIX : String = "\n  \n10.3.0.1 - - [07/Dec/2026:01:05:01 +0800] \"GET /first HTTP/1.1\" 200 42\n\n10.3.0.2 - - [07/Dec/2026:01:05:01 +0800] \"GET /second HTTP/1.1\" 200 58\n\n  \n"
+
+///|
+test "whitespace-only lines do not inflate malformed" {
+  let batch = analyze_with(BLANK_MIX, Clf, 0)
+  assert_eq(batch.total, 2)
+  assert_eq(batch.malformed, 0)
+  let expected =
+    #|total 2
+    #|malformed 0
+    #|bytes 100
+    #|unique_visitors 2
+    #|requested_files 2
+    #|not_found 0
+    #|static_requests 0
+    #|status 200 2
+    #|requested /first 1
+    #|requested /second 1
+    #|host 10.3.0.1 1
+    #|host 10.3.0.2 1
+    #|hour 1 2 0
+  assert_eq(conformance_view(batch), expected)
+}
+
+///|
+test "batched and streamed analysis agree on whitespace-only lines" {
+  let batch = analyze_with(BLANK_MIX, Clf, 0)
+  let agg = Aggregator::new(Clf, 0)
+  for line in BLANK_MIX.split("\n") {
+    agg.ingest_line(line.to_owned())
+  }
+  let streamed = agg.finish()
+  assert_eq(conformance_view(streamed), conformance_view(batch))
+}

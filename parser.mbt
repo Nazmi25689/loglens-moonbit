@@ -212,7 +212,11 @@ pub fn classify_line(raw_line : String) -> LineResult {
   if line.has_suffix("\r") {
     line = line[:line.length() - 1].to_owned()
   }
-  if line.length() == 0 {
+  // A whitespace-only line is a blank line, not data loss. Counting it as
+  // malformed made the same file report different numbers depending on how the
+  // dialect was chosen: auto-detection skips blanks while it probes, an
+  // explicit `--format clf` sends every line through classification.
+  if line.trim().length() == 0 {
     return Blank
   }
   let first_quote = match line.find("\"") {

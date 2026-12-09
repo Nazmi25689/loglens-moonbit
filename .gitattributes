@@ -1,0 +1,4 @@
+# Keep line endings identical on every platform. The conformance goldens are
+# compared byte for byte by bench/verify_goaccess.sh, and a CRLF checkout makes
+# every line of a local diff red while CI (LF checkout) stays green.
+* text=auto eol=lf

@@ -183,3 +183,14 @@ test "issue labels are stable" {
   inspect(issue_label(BadStatus), content="bad-status")
   inspect(issue_label(BadBytes), content="bad-bytes")
 }
+
+///|
+test "whitespace-only lines are blank, not data" {
+  inspect(classify_line("") is Blank, content="true")
+  inspect(classify_line("  ") is Blank, content="true")
+  inspect(classify_line("\t") is Blank, content="true")
+  inspect(classify_line("\r") is Blank, content="true")
+  inspect(classify_line(" \r") is Blank, content="true")
+  // Only whitespace is blank; anything else still has to parse.
+  inspect(classify_line("  x  ") is Malformed(MissingQuote), content="true")
+}
