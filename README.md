@@ -31,6 +31,24 @@ MoonBit 生态里还没有对应的东西，而这类工具的难点不在"解�
 diff 的 canonical 视图、20 份语料与基准，以及一份写明差异的台账
 （[`docs/conformance.md`](docs/conformance.md)）。
 
+## 界面
+
+同一份数据，三种载体，零依赖、无构建步骤。
+
+**静态仪表盘**（`--html`，单文件、内联 CSS/SVG、无脚本）：
+
+![静态仪表盘](docs/images/report.png)
+
+**本地查询服务**（`serve`，页面内直接跑查询 DSL）：
+
+![查询服务](docs/images/serve.png)
+
+**终端面板**（`--tui`）：
+
+![终端面板](docs/images/tui.png)
+
+三张图的复现命令见 [`docs/images/README.md`](docs/images/README.md)。
+
 ## 现在能做什么
 
 | 文件 | 职责 | 状态 |
