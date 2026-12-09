@@ -4,7 +4,7 @@ fn usage(to_stderr : Bool) -> Unit {
     "loglens - Common Log Format analyzer & query toolkit (MoonBit)", "usage: loglens [analyze] [--json] [--top N] [--format X] [--conformance] <access.log>",
     "       loglens query '<expr>' [--json] [--format X] <access.log>", "       loglens [--json] [--top N] --compare <before.log> <after.log>",
     "", "  --json          machine-readable JSON output instead of text", "  --top N         rows shown in rankings and comparisons (default 10; 0 = all)",
-    "  --format X      input dialect: clf, json, nginx-error, caddy, traefik, or auto (default auto)",
+    "  --format X      input dialect: clf, json, nginx-error, caddy, traefik, alb, or auto",
     "  --query EXPR    run a query DSL expression against the input log", "  --html          self-contained HTML dashboard instead of text",
     "  --conformance   print the canonical metric view used by conformance diffs",
     "  -h, --help      show this help", "  --version       print the version", "  (gzip-compressed files matching 0x1f 0x8b are decompressed automatically)",

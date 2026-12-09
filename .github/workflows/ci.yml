@@ -42,6 +42,13 @@ jobs:
         run: moon update
       - name: Build
         run: moon build --target native
+      - name: Help lists every dialect
+        run: |
+          moon run cmd/main --target native -- --help > help.txt
+          for d in clf json nginx-error caddy traefik alb; do
+            grep -q -- "$d" help.txt || { echo "help text is missing: $d"; exit 1; }
+          done
+          cat help.txt
       - name: Text report
         run: moon run cmd/main --target native -- examples/access.log
       - name: JSON report is valid JSON with the documented totals
