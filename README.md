@@ -8,7 +8,7 @@
 wasm-gc / js 上都能跑，也能用内存字符串直接测。
 
 支持 6 种日志方言、透明 gzip、流式聚合、一个可组合的查询 DSL、多种输出
-与交互形态（文本 / JSON / 对拍视图 / HTML5+SVG 仪表盘 / ANSI TUI / `serve` 实时查询服务），以及与 goaccess 的阻塞式逐字段对拍。
+与交互形态（文本 / JSON / 对拍视图 / HTML5+SVG 仪表盘 / ANSI TUI / `serve` 本地查询服务），以及与 goaccess 的阻塞式逐字段对拍。
 
 ## 为什么做这个
 
@@ -107,8 +107,12 @@ bash demo.sh
 - **对拍视图**：`--conformance`，格式见 `docs/conformance.md`，面板永不截断。
 - **HTML 仪表盘**：`--html`（可选 `--out FILE`），自包含 HTML5 仪表盘与内联 SVG 图表（支持 `analyze` / `compare` / `query`）。所有进入页面的值均经过 `html_escape` 与脚本内 JSON 转义（请求路径是攻击者可控的，不能被当成 markup）。
 - **ANSI TUI 面板**：`--tui`，框线终端仪表盘与部署对比视图（兼容只读终端与 CI 快照）。
-- **HTTP 实时服务**：`loglens serve [--port N] [--format X] [--max-index-bytes N] <access.log>`，启动本地 Web 服务（`/`、`/api/stats`、`/api/query?q=...`、`/health`）。
+- **HTTP 查询服务（快照）**：`loglens serve [--port N] [--format X] [--max-index-bytes N] <access.log>`，启动本地 Web 服务（`/`、`/api/stats`、`/api/query?q=...`、`/health`）。
 - **退出码**：`0` 成功；`1` 用法错误或文件不可读。
+
+界面有三种形态（`--html` 静态页、`serve` 查询服务、`--tui` 终端面板），
+配色跟随系统深浅色、窄屏下表格横向滚动。截图与逐张复现命令见
+[`docs/images/README.md`](docs/images/README.md)。
 
 ## 查询 DSL
 

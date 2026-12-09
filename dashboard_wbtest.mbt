@@ -759,3 +759,18 @@ test "html_dashboard handles large byte totals in MiB and GiB scale" {
   let tui = ansi_tui_dashboard(stats, width=80)
   assert_eq(tui.contains("bytes=3.0 GiB"), true)
 }
+
+///|
+test "dashboard follows the OS theme and reflows on narrow screens" {
+  let page = html_dashboard(
+    analyze_with(
+      "10.0.0.1 - - [07/Dec/2026:10:00:00 +0800] \"GET /a HTTP/1.1\" 200 10",
+      Clf,
+      10,
+    ),
+  )
+  // A dashboard opened at night should not glare: the palette follows the OS.
+  inspect(page.contains("prefers-color-scheme:light"), content="true")
+  // Below 720px the grid collapses and tables scroll instead of squeezing.
+  inspect(page.contains("max-width:720px"), content="true")
+}

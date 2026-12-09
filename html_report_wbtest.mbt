@@ -59,3 +59,10 @@ test "html report has no external references" {
   inspect(page.contains("<script"), content="false")
   inspect(page.contains("src="), content="false")
 }
+
+///|
+test "static report follows the OS theme and reflows on narrow screens" {
+  let page = html_report(analyze(SAMPLE, 10), "access.log")
+  inspect(page.contains("prefers-color-scheme:light"), content="true")
+  inspect(page.contains("max-width:720px"), content="true")
+}
