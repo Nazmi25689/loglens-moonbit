@@ -662,3 +662,92 @@ test "format_query_error and build_log_index work on direct LogEntry arrays" {
   assert_eq(res.malformed, 2)
   assert_eq(res.rows, [["127.0.0.1", "1", "4", "0", "0", "4", "0"]])
 }
+
+///|
+test "build_log_index_with_limit degrades and clears postings when budget is exceeded" {
+  let idx_full = build_log_index_from_text(query_sample_clf, Some(Clf))
+  assert_eq(idx_full.degraded, false)
+  assert_eq(idx_full.max_index_bytes, DEFAULT_MAX_INDEX_BYTES)
+  assert_eq(idx_full.estimated_bytes > 0L, true)
+  let idx_small = build_log_index_from_text_with_limit(
+    query_sample_clf,
+    Some(Clf),
+    64L,
+  )
+  assert_eq(idx_small.degraded, true)
+  assert_eq(idx_small.max_index_bytes, 64L)
+  assert_eq(idx_small.estimated_bytes, 0L)
+  assert_eq(idx_small.by_hour.length(), 0)
+  assert_eq(idx_small.by_status.length(), 0)
+  assert_eq(idx_small.by_status_class.length(), 0)
+  assert_eq(idx_small.by_host.length(), 0)
+  assert_eq(idx_small.by_method.length(), 0)
+  assert_eq(idx_small.by_path_prefix.length(), 0)
+  let plan = parse_query("status == 200 and path ~ \"^/api\"").unwrap()
+  assert_eq(plan_index_candidates(idx_small, plan.filter.unwrap()), None)
+}
+
+///|
+test "run_query_with_limit produces identical results across indexed, degraded, and zero-budget modes" {
+  let query = "status >= 200 and path ~ \"/api/*\" | group by path | top 5 by requests"
+  let indexed = match
+    run_query_with_limit(
+      query_sample_clf,
+      Some(Clf),
+      query,
+      DEFAULT_MAX_INDEX_BYTES,
+    ) {
+    Ok(t) => t
+    Err(e) => fail(format_query_error(e))
+  }
+  let degraded = match
+    run_query_with_limit(query_sample_clf, Some(Clf), query, 64L) {
+    Ok(t) => t
+    Err(e) => fail(format_query_error(e))
+  }
+  let disabled = match
+    run_query_with_limit(query_sample_clf, Some(Clf), query, 0L) {
+    Ok(t) => t
+    Err(e) => fail(format_query_error(e))
+  }
+  assert_eq(degraded, indexed)
+  assert_eq(disabled, indexed)
+  assert_eq(json_query_table(degraded), json_query_table(indexed))
+  assert_eq(format_query_table(disabled), format_query_table(indexed))
+}
+
+///|
+test "build_log_index_with_limit handles zero and negative limits gracefully" {
+  let idx_zero = build_log_index_from_text_with_limit(
+    query_sample_clf,
+    None,
+    0L,
+  )
+  assert_eq(idx_zero.degraded, true)
+  assert_eq(idx_zero.max_index_bytes, 0L)
+  assert_eq(idx_zero.estimated_bytes, 0L)
+  assert_eq(idx_zero.entries.length(), 11)
+  assert_eq(idx_zero.malformed, 1)
+  let idx_neg = build_log_index_from_text_with_limit(
+    query_sample_clf,
+    None,
+    -50L,
+  )
+  assert_eq(idx_neg.degraded, true)
+  assert_eq(idx_neg.max_index_bytes, 0L)
+  assert_eq(idx_neg.estimated_bytes, 0L)
+}
+
+///|
+test "parse_non_negative_int64 accepts valid bounds and rejects invalid inputs" {
+  assert_eq(parse_non_negative_int64("0"), Some(0L))
+  assert_eq(parse_non_negative_int64("67108864"), Some(67108864L))
+  assert_eq(
+    parse_non_negative_int64("9223372036854775807"),
+    Some(9223372036854775807L),
+  )
+  assert_eq(parse_non_negative_int64("9223372036854775808"), None)
+  assert_eq(parse_non_negative_int64("-1"), None)
+  assert_eq(parse_non_negative_int64("abc"), None)
+  assert_eq(parse_non_negative_int64(""), None)
+}

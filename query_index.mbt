@@ -1,9 +1,18 @@
 ///|
+/// Default memory cap for inverted posting tables in `LogIndex` (64 MiB).
+pub const DEFAULT_MAX_INDEX_BYTES : Int64 = 67108864L
+
+///|
 /// In-memory inverted/bucketed index over parsed `LogEntry` records, enabling
 /// predicate pushdown for `status`, `hour`, `host`, `method`, and `path` prefix.
+/// When posting tables exceed `max_index_bytes` (or `max_index_bytes == 0`),
+/// postings are cleared and queries fall back to sequential scan.
 pub struct LogIndex {
   entries : Array[LogEntry]
   malformed : Int32
+  max_index_bytes : Int64
+  estimated_bytes : Int64
+  degraded : Bool
   by_hour : Map[Int32, Array[Int32]]
   by_status : Map[Int32, Array[Int32]]
   by_status_class : Map[Int32, Array[Int32]]
@@ -35,47 +44,105 @@ fn extract_path_prefix(path : String) -> String? {
 }
 
 ///|
-fn[K : Eq + Hash] push_posting(
+fn[K : Eq + Hash] push_posting_counted(
   map : Map[K, Array[Int32]],
   key : K,
   idx : Int32,
-) -> Unit {
+  key_bytes : Int64,
+) -> Int64 {
   match map.get(key) {
-    Some(arr) => arr.push(idx)
-    None => map.set(key, [idx])
+    Some(arr) => {
+      arr.push(idx)
+      4L
+    }
+    None => {
+      map.set(key, [idx])
+      32L + key_bytes + 4L
+    }
   }
 }
 
 ///|
-/// Build a `LogIndex` from an existing array of `LogEntry` values.
-pub fn build_log_index(
+/// Build a `LogIndex` from `entries` with an explicit memory budget (in bytes)
+/// for posting tables. Negative values clamp to `0L`, which disables posting
+/// construction and forces sequential scan fallback.
+pub fn build_log_index_with_limit(
   entries : Array[LogEntry],
+  max_index_bytes : Int64,
   malformed~ : Int32 = 0,
 ) -> LogIndex {
-  let by_hour : Map[Int32, Array[Int32]] = Map([])
-  let by_status : Map[Int32, Array[Int32]] = Map([])
-  let by_status_class : Map[Int32, Array[Int32]] = Map([])
-  let by_host : Map[String, Array[Int32]] = Map([])
-  let by_method : Map[String, Array[Int32]] = Map([])
-  let by_path_prefix : Map[String, Array[Int32]] = Map([])
+  let limit = if max_index_bytes < 0L { 0L } else { max_index_bytes }
+  let mut by_hour : Map[Int32, Array[Int32]] = Map([])
+  let mut by_status : Map[Int32, Array[Int32]] = Map([])
+  let mut by_status_class : Map[Int32, Array[Int32]] = Map([])
+  let mut by_host : Map[String, Array[Int32]] = Map([])
+  let mut by_method : Map[String, Array[Int32]] = Map([])
+  let mut by_path_prefix : Map[String, Array[Int32]] = Map([])
+  if limit == 0L {
+    return {
+      entries,
+      malformed,
+      max_index_bytes: 0L,
+      estimated_bytes: 0L,
+      degraded: true,
+      by_hour,
+      by_status,
+      by_status_class,
+      by_host,
+      by_method,
+      by_path_prefix,
+    }
+  }
+  let mut est = 0L
+  let mut degraded = false
   for i, entry in entries {
     if entry.hour is Some(h) {
-      push_posting(by_hour, h, i)
+      est += push_posting_counted(by_hour, h, i, 8L)
     }
-    push_posting(by_status, entry.status, i)
-    push_posting(by_status_class, entry.status / 100, i)
-    push_posting(by_host, entry.ip, i)
+    est += push_posting_counted(by_status, entry.status, i, 8L)
+    est += push_posting_counted(by_status_class, entry.status / 100, i, 8L)
+    est += push_posting_counted(
+      by_host,
+      entry.ip,
+      i,
+      entry.ip.length().to_int64() * 2L,
+    )
     if entry.http_method != "" {
-      push_posting(by_method, entry.http_method, i)
+      est += push_posting_counted(
+        by_method,
+        entry.http_method,
+        i,
+        entry.http_method.length().to_int64() * 2L,
+      )
     }
     match extract_path_prefix(entry.path) {
-      Some(prefix) => push_posting(by_path_prefix, prefix, i)
+      Some(prefix) =>
+        est += push_posting_counted(
+          by_path_prefix,
+          prefix,
+          i,
+          prefix.length().to_int64() * 2L,
+        )
       None => ()
+    }
+    if est > limit {
+      degraded = true
+      by_hour = Map([])
+      by_status = Map([])
+      by_status_class = Map([])
+      by_host = Map([])
+      by_method = Map([])
+      by_path_prefix = Map([])
+      est = 0L
+      break
     }
   }
   {
     entries,
     malformed,
+    max_index_bytes: limit,
+    estimated_bytes: est,
+    degraded,
     by_hour,
     by_status,
     by_status_class,
@@ -86,10 +153,22 @@ pub fn build_log_index(
 }
 
 ///|
-/// Parse `content` (with optional explicit dialect) and index all entries.
-pub fn build_log_index_from_text(
+/// Build a `LogIndex` from an existing array of `LogEntry` values using
+/// `DEFAULT_MAX_INDEX_BYTES`.
+pub fn build_log_index(
+  entries : Array[LogEntry],
+  malformed~ : Int32 = 0,
+) -> LogIndex {
+  build_log_index_with_limit(entries, DEFAULT_MAX_INDEX_BYTES, malformed~)
+}
+
+///|
+/// Parse `content` (with optional explicit dialect) and index all entries with
+/// an explicit posting-table memory budget in bytes.
+pub fn build_log_index_from_text_with_limit(
   content : String,
   format : LogFormat?,
+  max_index_bytes : Int64,
 ) -> LogIndex {
   let resolved = match format {
     Some(f) => f
@@ -153,7 +232,17 @@ pub fn build_log_index_from_text(
       Blank => ()
     }
   }
-  build_log_index(entries, malformed~)
+  build_log_index_with_limit(entries, max_index_bytes, malformed~)
+}
+
+///|
+/// Parse `content` (with optional explicit dialect) and index all entries using
+/// `DEFAULT_MAX_INDEX_BYTES`.
+pub fn build_log_index_from_text(
+  content : String,
+  format : LogFormat?,
+) -> LogIndex {
+  build_log_index_from_text_with_limit(content, format, DEFAULT_MAX_INDEX_BYTES)
 }
 
 ///|
@@ -318,6 +407,9 @@ pub fn plan_index_candidates(
   index : LogIndex,
   filter : FilterExpr,
 ) -> Array[Int32]? {
+  if index.degraded {
+    return None
+  }
   match filter {
     Not(_) => None
     Compare(field, op, val) => candidates_for_compare(index, field, op, val)

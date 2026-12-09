@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub const DEFAULT_MAX_INDEX_BYTES : Int64 = 67108864
+
 pub fn analyze(String, Int32) -> Stats
 
 pub fn analyze_with(String, LogFormat, Int32) -> Stats
@@ -13,6 +15,10 @@ pub fn analyze_with(String, LogFormat, Int32) -> Stats
 pub fn build_log_index(Array[LogEntry], malformed? : Int32) -> LogIndex
 
 pub fn build_log_index_from_text(String, LogFormat?) -> LogIndex
+
+pub fn build_log_index_from_text_with_limit(String, LogFormat?, Int64) -> LogIndex
+
+pub fn build_log_index_with_limit(Array[LogEntry], Int64, malformed? : Int32) -> LogIndex
 
 pub fn classify_alb_line(String) -> LineResult
 
@@ -109,6 +115,8 @@ pub fn regex_is_match(CompiledRegex, String) -> Bool
 pub fn run_query(String, String) -> Result[QueryTable, QueryError]
 
 pub fn run_query_with(String, LogFormat, String) -> Result[QueryTable, QueryError]
+
+pub fn run_query_with_limit(String, LogFormat?, String, Int64) -> Result[QueryTable, QueryError]
 
 pub fn text_comparison(Comparison) -> String
 
@@ -230,6 +238,9 @@ pub enum LogFormat {
 pub struct LogIndex {
   entries : Array[LogEntry]
   malformed : Int32
+  max_index_bytes : Int64
+  estimated_bytes : Int64
+  degraded : Bool
   by_hour : Map[Int32, Array[Int32]]
   by_status : Map[Int32, Array[Int32]]
   by_status_class : Map[Int32, Array[Int32]]

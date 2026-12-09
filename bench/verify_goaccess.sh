@@ -113,6 +113,9 @@ echo
 if [ "$FAILURES" -ne 0 ]; then
   echo "${FAILURES} check(s) failed across:${FAILED_NAMES}"
   echo "(samples visited: ${SAMPLES}, mode: ${MODE})"
+  if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+    echo "::notice title=GoAccess differential (${MODE})::${FAILURES} failed:${FAILED_NAMES}"
+  fi
   exit 1
 fi
 echo "Verified ${SAMPLES} samples cleanly (mode: ${MODE})."

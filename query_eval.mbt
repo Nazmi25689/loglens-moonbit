@@ -416,17 +416,31 @@ pub fn eval_query_full_scan(
 }
 
 ///|
-/// Parse and execute `query` against raw log text using dialect auto-detection.
-pub fn run_query(
+/// Parse and execute `query` against raw log text with optional `format` and an
+/// explicit posting-table memory budget (`max_index_bytes`).
+pub fn run_query_with_limit(
   content : String,
+  format : LogFormat?,
   query : String,
+  max_index_bytes : Int64,
 ) -> Result[QueryTable, QueryError] {
   let plan = match parse_query(query) {
     Ok(p) => p
     Err(err) => return Err(err)
   }
-  let index = build_log_index_from_text(content, None)
+  let index = build_log_index_from_text_with_limit(
+    content, format, max_index_bytes,
+  )
   Ok(eval_query_on_index(index, plan))
+}
+
+///|
+/// Parse and execute `query` against raw log text using dialect auto-detection.
+pub fn run_query(
+  content : String,
+  query : String,
+) -> Result[QueryTable, QueryError] {
+  run_query_with_limit(content, None, query, DEFAULT_MAX_INDEX_BYTES)
 }
 
 ///|
@@ -436,12 +450,7 @@ pub fn run_query_with(
   format : LogFormat,
   query : String,
 ) -> Result[QueryTable, QueryError] {
-  let plan = match parse_query(query) {
-    Ok(p) => p
-    Err(err) => return Err(err)
-  }
-  let index = build_log_index_from_text(content, Some(format))
-  Ok(eval_query_on_index(index, plan))
+  run_query_with_limit(content, Some(format), query, DEFAULT_MAX_INDEX_BYTES)
 }
 
 ///|

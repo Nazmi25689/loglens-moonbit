@@ -30,14 +30,14 @@ diff 的 canonical 视图、20 份语料与基准，以及一份写明差异的�
 | `gzip.mbt` | 纯 MoonBit 的 RFC 1952/1951 解压 | 稳定 |
 | `ingest.mbt` | 流式聚合器（分块喂行，不整文件进内存） | 稳定 |
 | `stats.mbt` | 聚合：总量 / 4xx+ / 404 / 静态 / 小时 / Top 榜 / 方法 / 来路 / UA / 坏行原因 | 稳定 |
-| `query_*.mbt` | 查询 DSL：词法、NFA 正则、AST、解析、索引下推、求值 | 稳定 |
+| `query_*.mbt` | 查询 DSL：词法、NFA 正则、AST、解析、有界索引下推、求值 | 稳定 |
 | `compare.mbt` | 部署前后 5xx 变化（basis point） | 稳定 |
 | `report.mbt` / `json_report.mbt` | 文本 / JSON 输出 | 稳定 |
 | `conformance.mbt` | 对拍视图（逐行可 diff） | 稳定 |
 | `html_report.mbt` | 自包含 HTML 仪表盘（内联 CSS + SVG，无脚本） | 稳定 |
 | `cmd/main` | 参数、文件 IO、退出码 | 稳定 |
 
-当前规模：约 8,600 行 MoonBit（源码 5,800 / 测试 2,800），120 个用例。
+当前规模：约 8,850 行 MoonBit（源码 5,930 / 测试 2,918），124 个用例，6 种方言。
 
 ## 快速开始
 
@@ -58,6 +58,7 @@ moon run cmd/main --target native -- --format caddy access.caddy.log
 
 # 查询
 moon run cmd/main --target native -- --query 'status >= 500 | group by path | top 10 by requests' examples/access.log
+moon run cmd/main --target native -- query 'status >= 500 | group by host' --max-index-bytes 67108864 examples/access.log
 
 # 部署对比
 moon run cmd/main --target native -- --json --compare examples/before.log examples/after.log | jq .
@@ -97,6 +98,7 @@ moon run cmd/main --target native -- --conformance examples/access.log
 
 过滤支持 `and / or / not`、`== != < <= > >=`、`~`（正则）、字段名
 `status / host / path / method / hour / bytes`。词法与解析错误带行列定位。
+倒排索引默认内存预算为 `64 MiB`（`--max-index-bytes` 可调，`0` 表示关闭倒排），超限时自动清空倒排表并退化为顺序扫描，防止大日志查询 OOM。
 
 ## 对拍
 

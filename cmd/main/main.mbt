@@ -1,13 +1,16 @@
 ///|
 fn usage(to_stderr : Bool) -> Unit {
   let lines = [
-    "loglens - Common Log Format analyzer & query toolkit (MoonBit)", "usage: loglens [analyze] [--json] [--top N] [--format X] [--conformance] <access.log>",
-    "       loglens query '<expr>' [--json] [--format X] <access.log>", "       loglens [--json] [--top N] --compare <before.log> <after.log>",
-    "", "  --json          machine-readable JSON output instead of text", "  --top N         rows shown in rankings and comparisons (default 10; 0 = all)",
-    "  --format X      input dialect: clf, json, nginx-error, caddy, traefik, alb, or auto",
-    "  --query EXPR    run a query DSL expression against the input log", "  --html          self-contained HTML dashboard instead of text",
-    "  --conformance   print the canonical metric view used by conformance diffs",
-    "  -h, --help      show this help", "  --version       print the version", "  (gzip-compressed files matching 0x1f 0x8b are decompressed automatically)",
+    "loglens - Common Log Format analyzer & query toolkit (MoonBit)", "usage: loglens [analyze] [--json] [--top N] [--format X] [--html] [--conformance] <access.log>",
+    "       loglens query '<expr>' [--json] [--format X] [--max-index-bytes N] <access.log>",
+    "       loglens [--json] [--top N] --compare <before.log> <after.log>", "", "  --json                 machine-readable JSON output instead of text",
+    "  --top N                rows shown in rankings and comparisons (default 10; 0 = all)",
+    "  --format X             input dialect: clf, json, nginx-error, caddy, traefik, alb, or auto",
+    "  --query EXPR           run a query DSL expression against the input log",
+    "  --max-index-bytes N    cap query posting index memory in bytes (default 67108864; 0 = full scan)",
+    "  --html                 self-contained HTML dashboard instead of text", "  --conformance          print the canonical metric view used by conformance diffs",
+    "  -h, --help             show this help", "  --version              print the version",
+    "  (gzip-compressed files matching 0x1f 0x8b are decompressed automatically)",
   ]
   for line in lines {
     if to_stderr {
@@ -128,6 +131,7 @@ async fn main {
   let mut path = ""
   let mut before : String? = None
   let mut query_expr : String? = None
+  let mut max_index_bytes : Int64 = @loglens.DEFAULT_MAX_INDEX_BYTES
   let mut i = 1
   if i < args.length() {
     if args[i] == "analyze" {
@@ -209,7 +213,7 @@ async fn main {
         @loglens.format_of_label(value) is Some(_)
       if !accepted {
         eprintln(
-          "loglens: unknown --format value: \{value} (expected clf, json, nginx-error, caddy, traefik, auto)",
+          "loglens: unknown --format value: \{value} (expected clf, json, nginx-error, caddy, traefik, alb, auto)",
         )
         @env.exit(1)
       }
@@ -224,6 +228,19 @@ async fn main {
         Some(value) => top_n = value
         None => {
           eprintln("loglens: invalid --top value: \{args[i + 1]}")
+          @env.exit(1)
+        }
+      }
+      i = i + 1
+    } else if arg == "--max-index-bytes" {
+      if i + 1 >= args.length() {
+        usage(true)
+        @env.exit(1)
+      }
+      match @loglens.parse_non_negative_int64(args[i + 1]) {
+        Some(value) => max_index_bytes = value
+        None => {
+          eprintln("loglens: invalid --max-index-bytes value: \{args[i + 1]}")
           @env.exit(1)
         }
       }
@@ -260,10 +277,12 @@ async fn main {
   match query_expr {
     Some(expr) => {
       let content = read_or_exit(path)
-      let res = match @loglens.format_of_label(format_label) {
-        Some(selected) => @loglens.run_query_with(content, selected, expr)
-        None => @loglens.run_query(content, expr)
-      }
+      let res = @loglens.run_query_with_limit(
+        content,
+        @loglens.format_of_label(format_label),
+        expr,
+        max_index_bytes,
+      )
       match res {
         Ok(table) =>
           println(

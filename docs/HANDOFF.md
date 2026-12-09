@@ -17,7 +17,7 @@ cd loglens-moonbit
 moon version                 # 需要 MoonBit 工具链；没有先装：https://www.moonbitlang.com/download
 moon fmt --check             # 必须 0 输出
 moon check --deny-warn       # 必须 ok
-moon test --target wasm-gc   # 必须 120 passed
+moon test --target wasm-gc   # 必须 124 passed
 
 # 看它现在能干什么
 moon run cmd/main --target native -- examples/access.log
@@ -40,10 +40,10 @@ moon.mod: Nazmi25689/loglens 0.2.0   preferred_target = native   零第三方依
 
 | 指标 | 当前值 |
 |---|---|
-| MoonBit 源码 | 5,810 行（含 CLI） |
-| 测试 | 2,829 行 / **120 个用例** |
+| MoonBit 源码 | 5,930 行（库 5,588 + CLI 342） |
+| 测试 | 2,918 行 / **124 个用例**（测试占比 33.0%） |
 | 文档 | README + AGENTS + conformance 台账 + 本文件 |
-| 公开 API | 81 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
+| 公开 API | 88 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
 | 支持的方言 | 6 种（CLF/Combined、JSON-lines、nginx-error、Caddy、Traefik、ALB） |
 | 外部对拍样本 | 20（`bench/corpus/` + `bench/golden/` + `bench/verify_goaccess.sh` + CI 对拍） |
 | 界面 | HTML 仪表盘（`--html`，单文件、内联 CSS/SVG、无脚本）；TUI 未做 |
@@ -92,11 +92,11 @@ loglens serve --port 8080
 
 | 指标 | 现在 | 目标 |
 |---|---|---|
-| MoonBit 总行数 | 7,771 | ≥10,000 |
-| 测试用例 | 102 | ≥120 |
-| 方言数 | 5 | ≥5 |
+| MoonBit 总行数 | 8,848 | ≥10,000 |
+| 测试用例 | 124 | ≥120 |
+| 方言数 | 6 | ≥5 |
 | 外部对拍样本 | 20 | ≥20 |
-| 可演示界面 | 无 | 1 |
+| 可演示界面 | 1（HTML；TUI/`serve` 在 `feat/tui-serve-dashboard`） | 1 |
 
 ---
 
@@ -145,10 +145,10 @@ loglens serve --port 8080
 | `query_regex.mbt` | 453 | 线性时间 Thompson NFA 正则引擎 | 稳定 |
 | `query_ast.mbt` | 167 | 查询计划、`FilterExpr`、`QueryMetric`、`QueryTable` | 稳定 |
 | `query_parse.mbt` | 523 | 递归下降解析器与类型/正则语义校验 | 稳定 |
-| `query_index.mbt` | 355 | 倒排/分桶索引与谓词下推 | 稳定 |
-| `query_eval.mbt` | 536 | 查询求值、`format_query_table`、`json_query_table` | 稳定 |
-| `cmd/main/main.mbt` | 317 | 参数、`query` 子命令、流式文件 IO、透明 `.gz` 解压、退出码 | 稳定 |
-| 11 个 `*_wbtest.mbt` | 2,501 | 102 个用例 | 覆盖上述全部 |
+| `query_index.mbt` | 447 | 倒排/分桶索引、谓词下推与 `--max-index-bytes` 超限退化 | 稳定 |
+| `query_eval.mbt` | 545 | 查询求值、`run_query_with_limit`、`format_query_table`、`json_query_table` | 稳定 |
+| `cmd/main/main.mbt` | 342 | 参数、`query`/`compare` 子命令、流式文件 IO、透明 `.gz` 解压、退出码 | 稳定 |
+| 14 个 `*_wbtest.mbt` | 2,918 | 124 个用例 | 覆盖上述全部 |
 
 改动的三条安全线：
 
@@ -176,6 +176,7 @@ loglens serve --port 8080
 | T4 | 查询层 v0 | `query_lexer.mbt`/`query_regex.mbt`/`query_ast.mbt`/`query_parse.mbt`/`query_index.mbt`/`query_eval.mbt`、`query_wbtest.mbt`（34 例，含词法/正则/递归下降/索引下推等价/空结果/除零/溢出/与 conformance 一致）、CLI `query` 子命令与 CI `Query DSL` 步骤 |
 | 方言扩展 | Caddy 与 Traefik JSON 访问日志 | `caddy_traefik.mbt`、`caddy_traefik_wbtest.mbt`（5 例）、`examples/caddy.jsonl`、`examples/traefik.jsonl`、5 方言自动识别、台账 D10 与 CI 步骤 |
 | T5 | goaccess 对拍基准 | `bench/README.md`、`bench/jq/conformance.jq`、`bench/corpus/*.log`（20 份）、`bench/golden/*.txt`（20 份）、`bench/verify_goaccess.sh`、`conformance_wbtest.mbt`（8 例）、台账 D11 与 CI 对拍步骤 |
+| P0 | 查询索引内存上限与超限退化 | `query_index.mbt::build_log_index_with_limit`、`DEFAULT_MAX_INDEX_BYTES`、`cmd/main/main.mbt --max-index-bytes`、`query_wbtest.mbt`（4 例，含 34→38 例等价/退化/边界测试）与 CI `Query DSL` 步骤 |
 
 ---
 

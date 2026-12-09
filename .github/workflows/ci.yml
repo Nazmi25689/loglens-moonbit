@@ -155,11 +155,13 @@ jobs:
       - name: Query DSL run
         run: |
           moon run cmd/main --target native -- query 'status >= 200 and path ~ "/api/*" | group by path | top 5 by requests' --json examples/access.log > query_clf.json
+          moon run cmd/main --target native -- query 'status >= 200 and path ~ "/api/*" | group by path | top 5 by requests' --max-index-bytes 0 --json examples/access.log > query_clf_scan.json
           moon run cmd/main --target native -- query 'status >= 500 | group by host' --json examples/access.log.gz > query_gz.json
           cat query_clf.json
           cat query_gz.json
       - name: Query DSL assert
         run: |
+          diff query_clf.json query_clf_scan.json
           jq -e '.matched == 2 and .total == 11 and .malformed == 1 and .row_count == 1' query_clf.json
           jq -e '.rows[0].path == "/api/users" and .rows[0].requests == "2" and .rows[0].errors == "1" and .rows[0].error_rate_bps == "5000"' query_clf.json
           jq -e '.matched == 1 and .rows[0].host == "192.168.1.10"' query_gz.json
@@ -168,10 +170,15 @@ jobs:
           set +e
           moon run cmd/main --target native -- query 'status = 500' examples/access.log > out_q.txt 2> err_q.txt
           code=$?
+          moon run cmd/main --target native -- query 'status >= 200' --max-index-bytes -1 examples/access.log > out_q_limit.txt 2> err_q_limit.txt
+          code_limit=$?
           set -e
           test "$code" -ne 0
           test ! -s out_q.txt
           grep -q "line 1:8:" err_q.txt
+          test "$code_limit" -ne 0
+          test ! -s out_q_limit.txt
+          grep -q "invalid --max-index-bytes" err_q_limit.txt
       - name: Caddy and Traefik dialects run
         run: |
           moon run cmd/main --target native -- --json examples/caddy.jsonl > caddy_report.json
