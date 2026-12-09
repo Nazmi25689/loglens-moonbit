@@ -109,69 +109,9 @@ pub fn analyze_with(
   format : LogFormat,
   top_n : Int32,
 ) -> Stats {
-  let status_counts : Map[String, Int32] = Map([])
-  let path_counts : Map[String, Int32] = Map([])
-  let ip_counts : Map[String, Int32] = Map([])
-  let hour_counts : Map[Int32, (Int32, Int32)] = Map([])
-  let issue_counts : Map[String, Int32] = Map([])
-  let mut total = 0
-  let mut malformed = 0
-  let mut total_bytes : Int64 = 0L
-  let mut error_count = 0
-  let mut not_found = 0
-  let mut static_requests = 0
-  for raw in content.split("\n") {
-    match classify_line_as(raw.to_owned(), format) {
-      Parsed(entry) => {
-        total += 1
-        total_bytes = total_bytes + entry.bytes
-        if entry.status >= 400 {
-          error_count += 1
-        }
-        if entry.status == 404 {
-          not_found += 1
-        }
-        if is_static_path(entry.path) {
-          static_requests += 1
-        }
-        if entry.hour is Some(hour) {
-          let (requests, errors) = hour_counts.get_or_default(hour, (0, 0))
-          let error_inc = if entry.status >= 400 { 1 } else { 0 }
-          hour_counts.set(hour, (requests + 1, errors + error_inc))
-        }
-        bump(status_counts, entry.status.to_string())
-        bump(path_counts, entry.path)
-        bump(ip_counts, entry.ip)
-      }
-      Blank => ()
-      Malformed(issue) => {
-        malformed += 1
-        bump(issue_counts, issue_label(issue))
-      }
-    }
-  }
-  let hourly : Array[(Int32, Int32, Int32)] = []
-  for hour in 0..<24 {
-    match hour_counts.get(hour) {
-      Some((requests, errors)) => hourly.push((hour, requests, errors))
-      None => ()
-    }
-  }
-  {
-    total,
-    malformed,
-    total_bytes,
-    error_count,
-    not_found,
-    static_requests,
-    unique_ips: ip_counts.length(),
-    unique_paths: path_counts.length(),
-    status_counts: ranked(status_counts, 0),
-    top_paths: ranked(path_counts, top_n),
-    top_ips: ranked(ip_counts, top_n),
-    hourly,
-    issues: ranked(issue_counts, 0),
-  }
+  let agg = Aggregator::new(format, top_n)
+  agg.feed_chunk(content)
+  agg.finish()
 }
 
 ///|

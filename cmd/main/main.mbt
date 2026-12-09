@@ -30,6 +30,44 @@ async fn read_or_exit(path : String) -> String {
 }
 
 ///|
+/// Stream a log file chunk by chunk through `Aggregator` so large files do not
+/// need to sit in memory as a single `String`.
+async fn analyze_file_or_exit(
+  path : String,
+  format : @loglens.LogFormat?,
+  top_n : Int32,
+) -> @loglens.Stats {
+  let agg = match format {
+    Some(selected) => @loglens.Aggregator::new(selected, top_n)
+    None => @loglens.Aggregator::new_auto(top_n)
+  }
+  let file = @fs.open(path, mode=@fs.Mode::ReadOnly) catch {
+    _ => {
+      eprintln("loglens: cannot read file: \{path}")
+      @env.exit(1)
+      return agg.finish()
+    }
+  }
+  let read_ok = try {
+    while true {
+      match file.text.read() {
+        Some(chunk) => agg.feed_chunk(chunk)
+        None => break
+      }
+    }
+    true
+  } catch {
+    _ => false
+  }
+  file.close()
+  if !read_ok {
+    eprintln("loglens: cannot read file: \{path}")
+    @env.exit(1)
+  }
+  agg.finish()
+}
+
+///|
 async fn main {
   let args = @env.args()
   let mut json = false
@@ -105,9 +143,9 @@ async fn main {
     eprintln("loglens: --conformance cannot be combined with --compare")
     @env.exit(1)
   }
-  let content = read_or_exit(path)
   match before {
     Some(baseline) => {
+      let content = read_or_exit(path)
       let comparison = @loglens.compare_logs(
         read_or_exit(baseline),
         content,
@@ -122,13 +160,9 @@ async fn main {
     }
     None => {
       // The conformance view needs every row, so it must not be truncated.
-      let format = match @loglens.format_of_label(format_label) {
-        Some(selected) => selected
-        None => @loglens.detect_format(content)
-      }
-      let stats = @loglens.analyze_with(
-        content,
-        format,
+      let stats = analyze_file_or_exit(
+        path,
+        @loglens.format_of_label(format_label),
         if conformance {
           0
         } else {

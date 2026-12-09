@@ -47,6 +47,16 @@ pub fn text_report(Stats) -> String
 // Errors
 
 // Types and methods
+pub struct Aggregator {
+  // private fields
+}
+pub fn Aggregator::detected_format(Self) -> LogFormat
+pub fn Aggregator::feed_chunk(Self, String) -> Unit
+pub fn Aggregator::feed_line(Self, String) -> Unit
+pub fn Aggregator::finish(Self) -> Stats
+pub fn Aggregator::new(LogFormat, Int32) -> Self
+pub fn Aggregator::new_auto(Int32) -> Self
+
 pub struct Comparison {
   rows : Array[PathComparison]
   before_malformed : Int32
