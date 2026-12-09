@@ -27,7 +27,7 @@ moon run cmd/main --target native -- --tui examples/access.log
 moon run cmd/main --target native -- --conformance examples/access.log
 ```
 
-四条命令都过 → 基线是绿的；DoD 仓库内全部 9 项已满足（剩余仅用户手动 `moon login && moon publish` 与 30 秒录屏）。
+四条命令都过 → 基线是绿的；DoD 仓库内全部 9 项已满足且 `Nazmi25689/loglens 0.3.0` 已发布到 `mooncakes.io`（仅剩 30 秒演示录屏）。
 任何一条不过 → 先修到绿，**不要在一棵红树上加功能**（见第 10 节"遇阻协议"）。
 
 ---
@@ -50,7 +50,7 @@ moon.mod: Nazmi25689/loglens 0.3.0   preferred_target = native   零第三方依
 | 界面 | HTML5+SVG 仪表盘（`--html`）、框线终端 TUI（`--tui`）、纯路由 HTTP 实时服务（`serve --port N`） |
 
 **能做**：6 种方言（CLF/Combined、JSON-lines、nginx-error 多行折叠、Caddy、Traefik、ALB）自动识别与解析、流式增量读取与聚合、gzip 自动解压、查询层 DSL（词法/AST/递归下降/Thompson NFA 正则/有界倒排索引下推 + `--max-index-bytes`）、20 份真实形态样本与 goaccess 阻塞对拍、文本/JSON/HTML5+SVG/ANSI TUI 报告与部署比对、`loglens serve` 实时查询服务、17 类坏行归因。
-**不能做**：实时 `--follow` tail（非本期边界）；仅剩用户亲自执行的 `moon login && moon publish` 与 30 秒演示录屏。
+**不能做**：实时 `--follow` tail（非本期边界）；仓库与 `mooncakes.io` 发布（`0.3.0`）已全部就绪，仅剩 30 秒演示录屏。
 
 ---
 
@@ -202,7 +202,7 @@ loglens serve --port 8080
 | T4 | 查询层 v0 | +3,000 行 | DONE(Nazmi25689) |
 | T5 | goaccess 对拍基准 | +300 行 + 数据 | DONE(Nazmi25689) |
 | T6 | HTML5 仪表盘 + ANSI TUI + `serve` | +2,200 行 | DONE(60a5863) |
-| T7 | 产品化包装、性能实测与竞赛交付文档 | +600 行文档/脚本 | DONE(仓库 DoD 9/9 就绪，待用户 `moon login && moon publish` + 30 秒录屏) |
+| T7 | 产品化包装、性能实测与竞赛交付文档 | +600 行文档/脚本 | DONE(已补充 `PROPOSAL.md` 作者背景并完成 `mooncakes.io` 0.3.0 发布，仅剩 30 秒录屏) |
 
 ### T1 流式读取
 
