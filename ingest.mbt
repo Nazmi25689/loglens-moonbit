@@ -201,6 +201,94 @@ pub fn Aggregator::feed_chunk(self : Aggregator, chunk : String) -> Unit {
 }
 
 ///|
+fn trailing_incomplete_utf8_len(bytes : BytesView) -> Int32 {
+  let len = bytes.length()
+  if len == 0 {
+    return 0
+  }
+  let last = bytes[len - 1].to_int()
+  if last < 0x80 {
+    return 0
+  }
+  let mut cont = 0
+  while cont < 3 && len - 1 - cont >= 0 {
+    let b = bytes[len - 1 - cont].to_int()
+    if (b & 0xC0) == 0x80 {
+      cont += 1
+    } else {
+      break
+    }
+  }
+  if cont == 0 {
+    if last >= 0xC0 && last <= 0xF7 {
+      return 1
+    }
+    return 0
+  }
+  let lead_idx = len - 1 - cont
+  if lead_idx < 0 {
+    return 0
+  }
+  let lead = bytes[lead_idx].to_int()
+  if (lead & 0xF0) == 0xE0 {
+    if 1 + cont < 3 {
+      1 + cont
+    } else {
+      0
+    }
+  } else if (lead & 0xF8) == 0xF0 {
+    if 1 + cont < 4 {
+      1 + cont
+    } else {
+      0
+    }
+  } else {
+    0
+  }
+}
+
+///|
+/// Decompress an RFC 1952 gzip stream and feed decoded UTF-8 chunks
+/// incrementally into this aggregator.
+pub fn Aggregator::feed_gzip(
+  self : Aggregator,
+  input : BytesView,
+) -> Result[Unit, GzipError] {
+  let carry : Array[Byte] = []
+  let result = gunzip_stream(input, fn(chunk) {
+    let combined : BytesView = if carry.is_empty() {
+      chunk[:]
+    } else {
+      let buf = Buffer(capacity=carry.length() + chunk.length())
+      for b in carry {
+        buf.write_byte(b)
+      }
+      carry.clear()
+      buf.write_bytesview(chunk)
+      buf.to_bytes()[:]
+    }
+    let hold = trailing_incomplete_utf8_len(combined)
+    let ready_len = combined.length() - hold
+    if ready_len > 0 {
+      self.feed_chunk(@utf8.decode_lossy(combined[:ready_len]))
+    }
+    for i in ready_len..<combined.length() {
+      carry.push(combined[i])
+    }
+  })
+  match result {
+    Ok(_) => {
+      if !carry.is_empty() {
+        let tail = Bytes::from_array(carry)
+        self.feed_chunk(@utf8.decode_lossy(tail))
+      }
+      Ok(())
+    }
+    Err(err) => Err(err)
+  }
+}
+
+///|
 /// Flush any buffered trailing line and return an immutable `Stats` snapshot.
 pub fn Aggregator::finish(self : Aggregator) -> Stats {
   self.flush_pending()

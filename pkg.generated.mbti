@@ -22,11 +22,21 @@ pub fn compare_logs(String, String, Int32) -> Comparison
 
 pub fn conformance_view(Stats) -> String
 
+pub fn crc32(BytesView) -> UInt32
+
 pub fn detect_format(String) -> LogFormat
 
 pub fn format_label(LogFormat) -> String
 
 pub fn format_of_label(String) -> LogFormat?
+
+pub fn gunzip(BytesView) -> Result[Bytes, GzipError]
+
+pub fn gunzip_to_string(BytesView) -> Result[String, GzipError]
+
+pub fn gzip_error_label(GzipError) -> String
+
+pub fn is_gzip_bytes(BytesView) -> Bool
 
 pub fn is_nginx_error_start(String) -> Bool
 
@@ -56,6 +66,7 @@ pub struct Aggregator {
 }
 pub fn Aggregator::detected_format(Self) -> LogFormat
 pub fn Aggregator::feed_chunk(Self, String) -> Unit
+pub fn Aggregator::feed_gzip(Self, BytesView) -> Result[Unit, GzipError]
 pub fn Aggregator::feed_line(Self, String) -> Unit
 pub fn Aggregator::finish(Self) -> Stats
 pub fn Aggregator::new(LogFormat, Int32) -> Self
@@ -65,6 +76,22 @@ pub struct Comparison {
   rows : Array[PathComparison]
   before_malformed : Int32
   after_malformed : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub enum GzipError {
+  BadMagic
+  UnsupportedMethod(Int32)
+  ReservedFlags(Int32)
+  TruncatedHeader
+  BadHeaderCrc
+  TruncatedData
+  InvalidBlockType(Int32)
+  InvalidStoredLength
+  InvalidHuffmanTree
+  InvalidDistance
+  BadCrc32
+  BadLength
 }
 
 pub enum LineIssue {

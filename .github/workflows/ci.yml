@@ -87,3 +87,48 @@ jobs:
           test "$code" -ne 0
           test ! -s out.txt
           grep -q "cannot read file" err.txt
+      - name: Gzip CLF run
+        run: |
+          gzip -dc examples/access.log.gz > gunzipped_access.log
+          moon run cmd/main --target native -- --conformance examples/access.log > plain_conf.txt
+          moon run cmd/main --target native -- --conformance examples/access.log.gz > gz_conf.txt
+          moon run cmd/main --target native -- --json examples/access.log.gz > gz_report.json
+          cat gz_report.json
+      - name: Gzip CLF assert
+        run: |
+          diff examples/access.log gunzipped_access.log
+          diff plain_conf.txt gz_conf.txt
+          jq -e '.total == 11 and .malformed == 1 and .not_found == 1' gz_report.json
+          jq -e '.malformed_reasons == [{"key":"missing-quote","count":1}]' gz_report.json
+      - name: Gzip multi-member and dialects run
+        run: |
+          gzip -c examples/access.jsonl > access.jsonl.gz
+          gzip -c examples/error.log > error.log.gz
+          gzip -c examples/before.log > before.log.gz
+          gzip -c examples/after.log > after.log.gz
+          (gzip -c examples/before.log; gzip -c examples/after.log) > multi.log.gz
+          cat examples/before.log examples/after.log > multi.log
+          moon run cmd/main --target native -- --json --format json examples/access.jsonl > plain_jsonl.json
+          moon run cmd/main --target native -- --json --format json access.jsonl.gz > gz_jsonl.json
+          moon run cmd/main --target native -- --json --format nginx-error examples/error.log > plain_err.json
+          moon run cmd/main --target native -- --json --format nginx-error error.log.gz > gz_err.json
+          moon run cmd/main --target native -- --json multi.log > plain_multi.json
+          moon run cmd/main --target native -- --json multi.log.gz > gz_multi.json
+          moon run cmd/main --target native -- --json --compare examples/before.log examples/after.log > plain_cmp.json
+          moon run cmd/main --target native -- --json --compare before.log.gz after.log.gz > gz_cmp.json
+      - name: Gzip multi-member and dialects assert
+        run: |
+          diff plain_jsonl.json gz_jsonl.json
+          diff plain_err.json gz_err.json
+          diff plain_multi.json gz_multi.json
+          diff plain_cmp.json gz_cmp.json
+      - name: Corrupt gzip exits non-zero with empty stdout
+        run: |
+          printf '\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff\x03\x00' > corrupt.log.gz
+          set +e
+          moon run cmd/main --target native -- corrupt.log.gz > out_gz.txt 2> err_gz.txt
+          code=$?
+          set -e
+          test "$code" -ne 0
+          test ! -s out_gz.txt
+          grep -q "invalid gzip" err_gz.txt

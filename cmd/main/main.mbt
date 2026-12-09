@@ -6,7 +6,7 @@ fn usage(to_stderr : Bool) -> Unit {
     "  --top N         rows shown in rankings and comparisons (default 10; 0 = all)",
     "  --format X      input dialect: clf, json, nginx-error, or auto (default auto)",
     "  --conformance   print the canonical metric view used by conformance diffs",
-    "  -h, --help      show this help", "  --version       print the version",
+    "  -h, --help      show this help", "  --version       print the version", "  (gzip-compressed files matching 0x1f 0x8b are decompressed automatically)",
   ]
   for line in lines {
     if to_stderr {
@@ -21,12 +21,42 @@ fn usage(to_stderr : Bool) -> Unit {
 /// Read a whole file, or report the path on stderr and exit non-zero.
 /// Keeping stdout clean is what makes `--json | jq` safe in scripts.
 async fn read_or_exit(path : String) -> String {
-  @fs.read_text(path) catch {
+  let raw = @fs.read_binary(path) catch {
     _ => {
       eprintln("loglens: cannot read file: \{path}")
       @env.exit(1)
-      ""
+      return ""
     }
+  }
+  if @loglens.is_gzip_bytes(raw) {
+    match @loglens.gunzip_to_string(raw) {
+      Ok(text) => text
+      Err(err) => {
+        eprintln(
+          "loglens: invalid gzip file: \{path} (\{@loglens.gzip_error_label(err)})",
+        )
+        @env.exit(1)
+        ""
+      }
+    }
+  } else {
+    @utf8.decode_lossy(raw)
+  }
+}
+
+///|
+async fn file_starts_with_gzip(file : @fs.File) -> Bool {
+  match file.peek() {
+    None => false
+    Some(prefix) =>
+      if prefix.length() >= 2 {
+        @loglens.is_gzip_bytes(prefix)
+      } else if prefix[0] == b'\x1f' {
+        let two = file.peek_at_least(2) catch { _ => return false }
+        @loglens.is_gzip_bytes(two)
+      } else {
+        false
+      }
   }
 }
 
@@ -49,11 +79,20 @@ async fn analyze_file_or_exit(
       return agg.finish()
     }
   }
+  let mut gzip_err : @loglens.GzipError? = None
   let read_ok = try {
-    while true {
-      match file.text.read() {
-        Some(chunk) => agg.feed_chunk(chunk)
-        None => break
+    if file_starts_with_gzip(file) {
+      let raw = file.read_all()
+      match agg.feed_gzip(raw) {
+        Ok(_) => ()
+        Err(err) => gzip_err = Some(err)
+      }
+    } else {
+      while true {
+        match file.text.read() {
+          Some(chunk) => agg.feed_chunk(chunk)
+          None => break
+        }
       }
     }
     true
@@ -61,6 +100,15 @@ async fn analyze_file_or_exit(
     _ => false
   }
   file.close()
+  match gzip_err {
+    Some(err) => {
+      eprintln(
+        "loglens: invalid gzip file: \{path} (\{@loglens.gzip_error_label(err)})",
+      )
+      @env.exit(1)
+    }
+    None => ()
+  }
   if !read_ok {
     eprintln("loglens: cannot read file: \{path}")
     @env.exit(1)
