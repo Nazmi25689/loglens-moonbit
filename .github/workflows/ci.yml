@@ -281,3 +281,12 @@ jobs:
         env:
           MODE: panels
         run: bash bench/verify_goaccess.sh
+      - name: Demo script syntax and package manifest
+        run: |
+          bash -n demo.sh
+          bash -n bench/perf.sh
+          moon package --list | tee pkg_files.txt
+          if grep -q '^bench/' pkg_files.txt || grep -q '^examples/' pkg_files.txt; then
+            echo "bench/ or examples/ leaked into moon package"
+            exit 1
+          fi

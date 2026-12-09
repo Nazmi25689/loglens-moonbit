@@ -2,6 +2,8 @@
 
 用 MoonBit 写的**日志采集与查询系统**，对标 [goaccess](https://goaccess.io/)。
 
+> English overview: [`README.en.md`](README.en.md) · 查询语法手册：[`docs/QUERY.md`](docs/QUERY.md) · 更新日志：[`CHANGELOG.md`](CHANGELOG.md)
+
 零第三方依赖（只用 MoonBit core），分析内核不做 I/O，所以在 native /
 wasm-gc / js 上都能跑，也能用内存字符串直接测。
 
@@ -68,7 +70,22 @@ moon run cmd/main --target native -- --json --compare examples/before.log exampl
 
 # 对拍视图
 moon run cmd/main --target native -- --conformance examples/access.log
+
+# 30 秒端到端演示（一次看全所有能力）
+bash demo.sh
 ```
+
+## 性能基准（实测）
+
+在 GitHub Actions `ubuntu-latest`（`moon build --release --target native`）上运行 [`bench/perf.sh`](bench/perf.sh) 的实测数据（Workflow Run `48294782751`）：
+
+| 场景 | 行数 | 输入体积 | 耗时 | 吞吐量 | 处理速率 | 峰值内存（RSS） |
+| --- | --- | --- | --- | --- | --- | --- |
+| 流式 `analyze --json` | 10,000,000 | 1,125.2 MiB | 25.76 s | **43.7 MiB/s** | **388,199 lines/s** | **3.5 MiB** |
+| 查询 DSL（默认 `--max-index-bytes 64MiB`） | 1,000,000 | 112.5 MiB | 2.66 s | 42.3 MiB/s | - | 673.1 MiB |
+| 查询 DSL（`--max-index-bytes 0` 全表扫描） | 1,000,000 | 112.5 MiB | 2.27 s | 49.6 MiB/s | - | 639.6 MiB |
+
+得益于分块流式聚合器（`Aggregator`），**1.125 GiB / 1000 万行日志的统计只占用 3.5 MiB 峰值内存**；有界倒排索引在超出 `64 MiB` 预算时自动退化为顺序扫描，并通过 `diff` 保证结果逐字节一致。
 
 ## 输入方言
 
@@ -101,7 +118,7 @@ moon run cmd/main --target native -- --conformance examples/access.log
 
 过滤支持 `and / or / not`、`== != < <= > >=`、`~`（正则）、字段名
 `status / host / path / method / hour / bytes`。词法与解析错误带行列定位。
-倒排索引默认内存预算为 `64 MiB`（`--max-index-bytes` 可调，`0` 表示关闭倒排），超限时自动清空倒排表并退化为顺序扫描，防止大日志查询 OOM。
+倒排索引默认内存预算为 `64 MiB`（`--max-index-bytes` 可调，`0` 表示关闭倒排），超限时自动清空倒排表并退化为顺序扫描，防止大日志查询 OOM。完整语法与 JSON Schema 见 [`docs/QUERY.md`](docs/QUERY.md)。
 
 ## 对拍
 
@@ -146,11 +163,11 @@ diff、goaccess 差分）。
 | T6 | HTML5 仪表盘 + ANSI TUI + `serve` | 完成 |
 | T7 | 开发历程与发布 | 进行中，见 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) |
 
-## 参与
+## 参与与交付材料
 
-先读 [`AGENTS.md`](AGENTS.md)（提交前必须成立的不变量、测试规则、对拍数据
-处理方式）；接手开发（人或智能体）从 [`docs/HANDOFF.md`](docs/HANDOFF.md)
-开始。
+- 工程与质量约定：[`AGENTS.md`](AGENTS.md) · 任务交接：[`docs/HANDOFF.md`](docs/HANDOFF.md)
+- 开发历程（可解释性正文）：[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)
+- 参赛申报书：[`docs/PROPOSAL.md`](docs/PROPOSAL.md) · 四维答辩大纲：[`docs/PITCH.md`](docs/PITCH.md)
 
 ## 许可
 

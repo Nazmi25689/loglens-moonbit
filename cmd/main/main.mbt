@@ -356,7 +356,7 @@ async fn main {
       usage(false)
       return
     } else if arg == "--version" {
-      println("loglens 0.2.0")
+      println("loglens 0.3.0")
       return
     } else if arg.has_prefix("-") && arg != "-" {
       eprintln("loglens: unknown option: \{arg}")

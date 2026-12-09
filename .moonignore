@@ -1,0 +1,7 @@
+_build/
+bench/
+examples/
+docs/
+.github/
+demo.sh
+*.html
