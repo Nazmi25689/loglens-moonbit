@@ -774,3 +774,26 @@ test "dashboard follows the OS theme and reflows on narrow screens" {
   // Below 720px the grid collapses and tables scroll instead of squeezing.
   inspect(page.contains("max-width:720px"), content="true")
 }
+
+///|
+test "html_report is the dashboard minus the live explorer" {
+  let stats = analyze_with(
+    "10.0.0.1 - - [07/Dec/2026:10:00:00 +0800] \"GET /<script>alert(1)</script> HTTP/1.1\" 200 10",
+    Clf,
+    10,
+  )
+  let page = html_report(stats, "hostile.log")
+  // One document, rendered for a file: same title convention as `serve`.
+  inspect(page.contains("<title>loglens - hostile.log</title>"), content="true")
+  // No server behind a saved page, so the explorer and its fetch are omitted.
+  inspect(page.contains("Query DSL Explorer"), content="false")
+  inspect(page.contains("/api/query"), content="false")
+  // The attacker-controlled path is escaped, never live markup.
+  inspect(
+    page.contains("&lt;script&gt;alert(1)&lt;/script&gt;"),
+    content="true",
+  )
+  inspect(page.contains("<script>alert"), content="false")
+  // Shared stylesheet: OS theme + narrow-screen rules come along for free.
+  inspect(page.contains("prefers-color-scheme:light"), content="true")
+}

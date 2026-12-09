@@ -343,6 +343,46 @@ pub fn html_dashboard(
     "No malformed lines",
   )
   out.write_string("</tbody></table></div></section>")
+  // Method / referer / agent panels: only present for dialects that carry them
+  // (CLF Combined, JSON with the nginx keys), so a plain CLF log adds no empty
+  // cards.
+  if stats.method_counts.length() > 0 ||
+    stats.referrer_counts.length() > 0 ||
+    stats.agent_counts.length() > 0 {
+    out.write_string("<section class=\"grid2\">")
+    if stats.method_counts.length() > 0 {
+      out.write_string(
+        "<div class=\"card\"><h2>Methods</h2><table><thead><tr><th>Method</th><th class=\"num\">Hits</th><th class=\"num\">Share</th></tr></thead><tbody>",
+      )
+      write_html_table_rows(out, stats.method_counts, stats.total, "No methods")
+      out.write_string("</tbody></table></div>")
+    }
+    if stats.referrer_counts.length() > 0 {
+      out.write_string(
+        "<div class=\"card\"><h2>Top Referers</h2><table><thead><tr><th>Referer</th><th class=\"num\">Hits</th><th class=\"num\">Share</th></tr></thead><tbody>",
+      )
+      write_html_table_rows(
+        out,
+        stats.referrer_counts,
+        stats.total,
+        "No referers",
+      )
+      out.write_string("</tbody></table></div>")
+    }
+    if stats.agent_counts.length() > 0 {
+      out.write_string(
+        "<div class=\"card\"><h2>Top User Agents</h2><table><thead><tr><th>Agent</th><th class=\"num\">Hits</th><th class=\"num\">Share</th></tr></thead><tbody>",
+      )
+      write_html_table_rows(
+        out,
+        stats.agent_counts,
+        stats.total,
+        "No user agents",
+      )
+      out.write_string("</tbody></table></div>")
+    }
+    out.write_string("</section>")
+  }
   if live_api {
     out.write_string(
       "<section class=\"card\"><h2>Query DSL Explorer</h2><div class=\"toolbar\"><input id=\"q-input\" type=\"text\" value=\"status >= 400 | group by path | top 10 by requests\"><button id=\"q-run\" type=\"button\">Run Query</button></div><pre id=\"q-out\">Click Run Query to execute against /api/query</pre></section>",
@@ -807,4 +847,46 @@ pub fn html_query_table(
     "<script>const fi=document.getElementById('filter-input');if(fi){fi.addEventListener('input',()=>{const q=fi.value.toLowerCase();document.querySelectorAll('tr[data-filter-row]').forEach(r=>{r.style.display=r.textContent.toLowerCase().includes(q)?'':'none';});});}</script></body></html>",
   )
   out.to_string()
+}
+
+///|
+/// Escape text for embedding in markup or in an attribute value.
+///
+/// Request paths are attacker-controlled: a path can carry `<script>`, an
+/// ampersand, or a quote that would break out of an attribute. Every value that
+/// reaches the document goes through here, control characters are dropped
+/// rather than emitted.
+pub fn html_escape(text : String) -> String {
+  let out = StringBuilder()
+  for c in text {
+    match c {
+      '&' => out.write_string("&amp;")
+      '<' => out.write_string("&lt;")
+      '>' => out.write_string("&gt;")
+      '"' => out.write_string("&quot;")
+      '\'' => out.write_string("&#39;")
+      _ =>
+        if c.to_int() < 0x20 || c.to_int() == 0x7f {
+          ()
+        } else {
+          out.write_char(c)
+        }
+    }
+  }
+  out.to_string()
+}
+
+///|
+/// Byte count in binary units, one decimal place. Historical name for
+/// `format_bytes_human`; kept so existing callers keep compiling.
+pub fn human_bytes(n : Int64) -> String {
+  format_bytes_human(n)
+}
+
+///|
+/// Static report for `--html`: the same document the dashboard serves, rendered
+/// for a file on disk. `live_api=false` keeps it self-contained -- there is no
+/// server behind a saved page, so the query explorer must not call one.
+pub fn html_report(stats : Stats, source : String) -> String {
+  html_dashboard(stats, title="loglens - \{source}", live_api=false)
 }

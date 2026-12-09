@@ -28,7 +28,7 @@ LogLens supports **6 auto-detected log dialects**, transparent `.gz` inflation, 
 | `serve_router.mbt` | Pure HTTP router (`/`, `/api/stats`, `/api/query`, `/health`) | Stable |
 | `cmd/main` | CLI flags, file I/O, `serve` shell (snapshot at startup), exit codes | Stable |
 
-Current codebase size: **11,157 MoonBit lines** (**7,119** source + **4,038** tests = **36.2%**), **167** unit tests, **6** dialects, **104** public API items.
+Current codebase size: **10,999 MoonBit lines** (**6,984** source + **4,015** tests = **36.5%**), **164** unit tests, **6** dialects, **104** public API items.
 
 ## Quick Start
 

@@ -17,7 +17,7 @@ cd loglens-moonbit
 moon version                 # 需要 MoonBit 工具链；没有先装：https://www.moonbitlang.com/download
 moon fmt --check             # 必须 0 输出
 moon check --deny-warn       # 必须 ok
-moon test --target wasm-gc   # 必须 167 passed
+moon test --target wasm-gc   # 必须 164 passed
 
 # 看它现在能干什么
 moon run cmd/main --target native -- examples/access.log
@@ -41,8 +41,8 @@ moon.mod: Nazmi25689/loglens 0.3.0   preferred_target = native   零第三方依
 
 | 指标 | 当前值 |
 |---|---|
-| MoonBit 源码 | 7,119 行（库 6,633 + CLI 486） |
-| 测试 | 4,038 行 / **167 个用例**（测试占比 36.2%，全项目共 **11,157 行**） |
+| MoonBit 源码 | 6,984 行（库 6,633 + CLI 486） |
+| 测试 | 4,015 行 / **164 个用例**（测试占比 36.5%，全项目共 **10,999 行**） |
 | 文档 | README（中/英） + AGENTS + conformance + DEVELOPMENT + QUERY + PROPOSAL + PITCH + CHANGELOG + 本文件 |
 | 公开 API | 104 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
 | 支持的方言 | 6 种（CLF/Combined、JSON-lines、nginx-error、Caddy、Traefik、ALB） |
@@ -93,8 +93,8 @@ loglens serve --port 8080
 
 | 指标 | 现在 | 目标 |
 |---|---|---|
-| MoonBit 总行数 | **11,157**（源码 7,119 / 测试 4,038，占比 36.2%） | ≥10,000 |
-| 测试用例 | **167** | ≥120 |
+| MoonBit 总行数 | **10,999**（源码 6,984 / 测试 4,015，占比 36.5%） | ≥10,000 |
+| 测试用例 | **164** | ≥120 |
 | 方言数 | **6**（CLF/JSON/nginx-error/Caddy/Traefik/ALB）+ gzip | ≥5 |
 | 外部对拍样本 | **20**（阻塞金标准 + GoAccess CI 阻塞门禁） | ≥20 |
 | 可演示界面 | **3**（HTML5+SVG、`--tui`、`serve` 实时服务）+ `demo.sh` | 1 |
@@ -153,7 +153,7 @@ loglens serve --port 8080
 | `html_report.mbt` / `dashboard.mbt` | 217 + 810 | 自包含 HTML5+SVG 仪表盘、框线 TUI、对比/查询视图、`html_escape` | 稳定 |
 | `serve_router.mbt` | 235 | 纯 HTTP 路由（`/`、`/api/stats`、`/api/query`、`/health`） | 稳定 |
 | `cmd/main/main.mbt` | 486 | 参数、`query`/`compare`/`serve`、流式 IO、透明 `.gz` 解压、退出码 | 稳定 |
-| 16 个 `*_wbtest.mbt` | 4,038 | 167 个用例（测试占比 36.2%） | 覆盖上述全部 |
+| 16 个 `*_wbtest.mbt` | 4,015 | 164 个用例（测试占比 36.5%） | 覆盖上述全部 |
 
 改动的三条安全线：
 

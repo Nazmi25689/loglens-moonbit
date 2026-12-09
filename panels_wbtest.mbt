@@ -103,9 +103,9 @@ test "panels reach every output form" {
   )
 
   let page = html_report(stats, "panels.log")
-  inspect(page.contains("methods"), content="true")
-  inspect(page.contains("top referers"), content="true")
-  inspect(page.contains("top user agents"), content="true")
+  inspect(page.contains("Methods"), content="true")
+  inspect(page.contains("Top Referers"), content="true")
+  inspect(page.contains("Top User Agents"), content="true")
   inspect(page.contains("curl/8.0"), content="true")
 }
 
