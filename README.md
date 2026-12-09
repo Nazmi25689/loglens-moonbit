@@ -1,6 +1,17 @@
 # LogLens
 
+[![mooncakes](https://img.shields.io/badge/mooncakes-Nazmi25689%2Floglens-6ea8fe)](https://mooncakes.io/docs/Nazmi25689/loglens)
+[![CI](https://github.com/Nazmi25689/loglens-moonbit/actions/workflows/ci.yml/badge.svg)](https://github.com/Nazmi25689/loglens-moonbit/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 用 MoonBit 写的**日志采集与查询系统**，对标 [goaccess](https://goaccess.io/)。
+
+安装（库与 CLI 两个包）：
+
+```bash
+moon add Nazmi25689/loglens          # 作为库
+moon install Nazmi25689/loglens/cmd/main   # 作为 CLI
+```
 
 > English overview: [`README.en.md`](README.en.md) · 查询语法手册：[`docs/QUERY.md`](docs/QUERY.md) · 更新日志：[`CHANGELOG.md`](CHANGELOG.md)
 
