@@ -12,6 +12,10 @@ pub fn analyze(String, Int32) -> Stats
 
 pub fn analyze_with(String, LogFormat, Int32) -> Stats
 
+pub fn ansi_tui_comparison(Comparison, width? : Int32) -> String
+
+pub fn ansi_tui_dashboard(Stats, width? : Int32) -> String
+
 pub fn build_log_index(Array[LogEntry], malformed? : Int32) -> LogIndex
 
 pub fn build_log_index_from_text(String, LogFormat?) -> LogIndex
@@ -52,6 +56,8 @@ pub fn eval_query_full_scan(Array[LogEntry], Int32, QueryPlan) -> QueryTable
 
 pub fn eval_query_on_index(LogIndex, QueryPlan) -> QueryTable
 
+pub fn format_bytes_human(Int64) -> String
+
 pub fn format_label(LogFormat) -> String
 
 pub fn format_of_label(String) -> LogFormat?
@@ -66,7 +72,13 @@ pub fn gunzip_to_string(BytesView) -> Result[String, GzipError]
 
 pub fn gzip_error_label(GzipError) -> String
 
+pub fn html_comparison(Comparison, title? : String) -> String
+
+pub fn html_dashboard(Stats, title? : String, live_api? : Bool) -> String
+
 pub fn html_escape(String) -> String
+
+pub fn html_query_table(QueryTable, title? : String) -> String
 
 pub fn html_report(Stats, String) -> String
 
@@ -112,15 +124,29 @@ pub fn query_metric_of_label(String) -> QueryMetric?
 
 pub fn regex_is_match(CompiledRegex, String) -> Bool
 
+pub fn route_request(ServeState, String) -> HttpReply
+
 pub fn run_query(String, String) -> Result[QueryTable, QueryError]
 
 pub fn run_query_with(String, LogFormat, String) -> Result[QueryTable, QueryError]
 
 pub fn run_query_with_limit(String, LogFormat?, String, Int64) -> Result[QueryTable, QueryError]
 
+pub fn svg_comparison_chart(Array[PathComparison]) -> String
+
+pub fn svg_hourly_chart(Array[(Int32, Int32, Int32)]) -> String
+
+pub fn svg_status_chart(Array[(String, Int32)]) -> String
+
 pub fn text_comparison(Comparison) -> String
 
 pub fn text_report(Stats) -> String
+
+pub fn url_decode_component(String) -> String
+
+pub fn url_query_param(String, String) -> String?
+
+pub fn url_route_path(String) -> String
 
 // Errors
 
@@ -183,6 +209,14 @@ pub enum GzipError {
   InvalidDistance
   BadCrc32
   BadLength
+}
+
+#derive(Eq, @debug.Debug)
+pub struct HttpReply {
+  code : Int32
+  reason : String
+  content_type : String
+  body : String
 }
 
 pub enum LineIssue {
@@ -354,6 +388,13 @@ pub enum QueryValue {
   IntVal(Int64)
   StrVal(String)
 }
+
+pub struct ServeState {
+  dashboard_html : String
+  stats_json : String
+  index : LogIndex
+}
+pub fn ServeState::new(String, LogFormat?, title? : String, top_n? : Int32, max_index_bytes? : Int64) -> Self
 
 #derive(Eq, @debug.Debug)
 pub enum SortOrder {

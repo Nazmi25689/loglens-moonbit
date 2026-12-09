@@ -5,8 +5,8 @@
 零第三方依赖（只用 MoonBit core），分析内核不做 I/O，所以在 native /
 wasm-gc / js 上都能跑，也能用内存字符串直接测。
 
-支持 5 种日志方言、透明 gzip、流式聚合、一个可组合的查询 DSL、四种输出
-形态（文本 / JSON / 对拍视图 / HTML 仪表盘），以及与 goaccess 的逐字段对拍。
+支持 6 种日志方言、透明 gzip、流式聚合、一个可组合的查询 DSL、多种输出
+与交互形态（文本 / JSON / 对拍视图 / HTML5+SVG 仪表盘 / ANSI TUI / `serve` 实时查询服务），以及与 goaccess 的阻塞式逐字段对拍。
 
 ## 为什么做这个
 
@@ -34,10 +34,11 @@ diff 的 canonical 视图、20 份语料与基准，以及一份写明差异的�
 | `compare.mbt` | 部署前后 5xx 变化（basis point） | 稳定 |
 | `report.mbt` / `json_report.mbt` | 文本 / JSON 输出 | 稳定 |
 | `conformance.mbt` | 对拍视图（逐行可 diff） | 稳定 |
-| `html_report.mbt` | 自包含 HTML 仪表盘（内联 CSS + SVG，无脚本） | 稳定 |
-| `cmd/main` | 参数、文件 IO、退出码 | 稳定 |
+| `html_report.mbt` / `dashboard.mbt` | HTML5+SVG 仪表盘（含 `--html` / `--tui` / 部署对比 / 查询表渲染，XSS 转义） | 稳定 |
+| `serve_router.mbt` | 纯逻辑 HTTP 路由（`/`、`/api/stats`、`/api/query`、`/health`） | 稳定 |
+| `cmd/main` | 参数、文件 IO、`serve` 服务外壳、退出码 | 稳定 |
 
-当前规模：约 8,850 行 MoonBit（源码 5,930 / 测试 2,918），124 个用例，6 种方言。
+当前规模：共 **11,157 行** MoonBit（源码 7,119 / 测试 4,038，占比 36.2%），**167 个用例**，**6 种方言**。
 
 ## 快速开始
 
@@ -46,10 +47,12 @@ moon fmt                     # 提交前跑
 moon check --deny-warn
 moon test --target native    # 无 C 编译器时用 --target wasm-gc
 
-# 分析
+# 分析与视图
 moon run cmd/main --target native -- examples/access.log
 moon run cmd/main --target native -- --json examples/access.log | jq .total
-moon run cmd/main --target native -- --html examples/access.log > report.html
+moon run cmd/main --target native -- --html --out report.html examples/access.log
+moon run cmd/main --target native -- --tui examples/access.log
+moon run cmd/main --target native -- serve --port 8080 examples/access.log
 
 # 方言与压缩
 moon run cmd/main --target native -- --format json examples/access.jsonl
@@ -85,9 +88,9 @@ moon run cmd/main --target native -- --conformance examples/access.log
 - **文本报告**：字段固定，末尾不带空行。
 - **JSON**：键名稳定，新字段只追加；`stdout` 永远是合法 JSON，错误只走 `stderr`。
 - **对拍视图**：`--conformance`，格式见 `docs/conformance.md`，面板永不截断。
-- **HTML 仪表盘**：`--html`，单文件、内联 CSS 与 SVG、无脚本、无外部引用，
-  可直接打开或当静态资源发布。所有进入页面的值都经过 `html_escape`
-  （请求路径是攻击者可控的，不能被当成 markup）。
+- **HTML 仪表盘**：`--html`（可选 `--out FILE`），自包含 HTML5 仪表盘与内联 SVG 图表（支持 `analyze` / `compare` / `query`）。所有进入页面的值均经过 `html_escape` 与脚本内 JSON 转义（请求路径是攻击者可控的，不能被当成 markup）。
+- **ANSI TUI 面板**：`--tui`，框线终端仪表盘与部署对比视图（兼容只读终端与 CI 快照）。
+- **HTTP 实时服务**：`loglens serve [--port N] [--format X] [--max-index-bytes N] <access.log>`，启动本地 Web 服务（`/`、`/api/stats`、`/api/query?q=...`、`/health`）。
 - **退出码**：`0` 成功；`1` 用法错误或文件不可读。
 
 ## 查询 DSL
@@ -109,7 +112,7 @@ sudo apt-get install -y goaccess jq    # 再跑一次即为与 goaccess 的差�
 
 `bench/corpus/` 有 20 份真实形态日志，`bench/golden/` 是基准视图，
 `bench/jq/conformance.jq` 把 goaccess 的 JSON 转成同一格式。每条已知差异
-（D1–D14）都在 [`docs/conformance.md`](docs/conformance.md) 写了"为什么"。
+（D1–D15）都在 [`docs/conformance.md`](docs/conformance.md) 写了"为什么"。
 
 20 份金标准 diff 与 `goaccess` 差分（`scalars` 校验 18/20 对齐样本，
 `panels` 校验 19/20 对齐样本）现均已作为**阻塞门禁**运行在 CI 中；
@@ -140,7 +143,7 @@ diff、goaccess 差分）。
 | T3 | gzip 输入 | 完成 |
 | T4 | 查询层 v0 | 完成 |
 | T5 | goaccess 对拍基准（20 样本） | 完成 |
-| T6 | HTML 仪表盘 | 完成（TUI 未做） |
+| T6 | HTML5 仪表盘 + ANSI TUI + `serve` | 完成 |
 | T7 | 开发历程与发布 | 进行中，见 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) |
 
 ## 参与

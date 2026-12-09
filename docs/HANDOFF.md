@@ -17,12 +17,13 @@ cd loglens-moonbit
 moon version                 # 需要 MoonBit 工具链；没有先装：https://www.moonbitlang.com/download
 moon fmt --check             # 必须 0 输出
 moon check --deny-warn       # 必须 ok
-moon test --target wasm-gc   # 必须 124 passed
+moon test --target wasm-gc   # 必须 167 passed
 
 # 看它现在能干什么
 moon run cmd/main --target native -- examples/access.log
 moon run cmd/main --target native -- --json examples/access.log | jq .total
-moon run cmd/main --target native -- --html examples/access.log > report.html
+moon run cmd/main --target native -- --html --out report.html examples/access.log
+moon run cmd/main --target native -- --tui examples/access.log
 moon run cmd/main --target native -- --conformance examples/access.log
 ```
 
@@ -40,16 +41,16 @@ moon.mod: Nazmi25689/loglens 0.2.0   preferred_target = native   零第三方依
 
 | 指标 | 当前值 |
 |---|---|
-| MoonBit 源码 | 5,930 行（库 5,588 + CLI 342） |
-| 测试 | 2,918 行 / **124 个用例**（测试占比 33.0%） |
-| 文档 | README + AGENTS + conformance 台账 + 本文件 |
-| 公开 API | 88 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
+| MoonBit 源码 | 7,119 行（库 6,633 + CLI 486） |
+| 测试 | 4,038 行 / **167 个用例**（测试占比 36.2%，全项目共 **11,157 行**） |
+| 文档 | README + AGENTS + conformance 台账 + DEVELOPMENT + 本文件 |
+| 公开 API | 104 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
 | 支持的方言 | 6 种（CLF/Combined、JSON-lines、nginx-error、Caddy、Traefik、ALB） |
-| 外部对拍样本 | 20（`bench/corpus/` + `bench/golden/` + `bench/verify_goaccess.sh` + CI 对拍） |
-| 界面 | HTML 仪表盘（`--html`，单文件、内联 CSS/SVG、无脚本）；TUI 未做 |
+| 外部对拍样本 | 20（`bench/corpus/` + `bench/golden/` + `bench/verify_goaccess.sh` + CI 阻塞对拍） |
+| 界面 | HTML5+SVG 仪表盘（`--html`）、框线终端 TUI（`--tui`）、纯路由 HTTP 实时服务（`serve --port N`） |
 
-**能做**：5 种方言（CLF/Combined、JSON-lines、nginx-error 多行折叠、Caddy、Traefik）自动识别与解析、流式增量读取与聚合、gzip 自动解压、查询层 DSL（词法/AST/递归下降/Thompson NFA 正则/索引下推）、20 份真实形态样本与 goaccess 对拍、文本/JSON 报告、部署前后 5xx 比对、对拍视图、17 类坏行归因。
-**不能做**：TUI（终端控制 API 未验证）；mooncakes 未发布。
+**能做**：6 种方言（CLF/Combined、JSON-lines、nginx-error 多行折叠、Caddy、Traefik、ALB）自动识别与解析、流式增量读取与聚合、gzip 自动解压、查询层 DSL（词法/AST/递归下降/Thompson NFA 正则/有界倒排索引下推 + `--max-index-bytes`）、20 份真实形态样本与 goaccess 阻塞对拍、文本/JSON/HTML5+SVG/ANSI TUI 报告与部署比对、`loglens serve` 实时查询服务、17 类坏行归因。
+**不能做**：`--follow` 实时 tail 未接、`bench/perf.sh` 1 GB 吞吐基准与竞赛交付包待补、`mooncakes` 待登录发布。
 
 ---
 
@@ -177,6 +178,8 @@ loglens serve --port 8080
 | 方言扩展 | Caddy 与 Traefik JSON 访问日志 | `caddy_traefik.mbt`、`caddy_traefik_wbtest.mbt`（5 例）、`examples/caddy.jsonl`、`examples/traefik.jsonl`、5 方言自动识别、台账 D10 与 CI 步骤 |
 | T5 | goaccess 对拍基准 | `bench/README.md`、`bench/jq/conformance.jq`、`bench/corpus/*.log`（20 份）、`bench/golden/*.txt`（20 份）、`bench/verify_goaccess.sh`、`conformance_wbtest.mbt`（8 例）、台账 D11 与 CI 对拍步骤 |
 | P0 | 查询索引内存上限与超限退化 | `query_index.mbt::build_log_index_with_limit`、`DEFAULT_MAX_INDEX_BYTES`、`cmd/main/main.mbt --max-index-bytes`、`query_wbtest.mbt`（4 例，含 34→38 例等价/退化/边界测试）与 CI `Query DSL` 步骤 |
+| P0 | GoAccess 对拍阻塞门禁（D12 结项） | `bench/verify_goaccess.sh`、`.github/workflows/ci.yml` 阻塞门禁（`scalars` 18/20、`panels` 19/20）、`docs/conformance.md` D12/D13/D14 |
+| T6 | HTML5+SVG 仪表盘、ANSI TUI 与 HTTP 实时服务 | `dashboard.mbt`（HTML5/SVG/TUI/Compare/Query 视图）、`serve_router.mbt`（`ServeState`/`route_request`）、`dashboard_wbtest.mbt`（27 例）、`serve_router_wbtest.mbt`（16 例）、CI 面板与 `Live serve` 步骤、台账 D15 |
 
 ---
 
@@ -192,7 +195,7 @@ loglens serve --port 8080
 | T3 | gzip 输入 | +600 行 | DONE(Nazmi25689) |
 | T4 | 查询层 v0 | +3,000 行 | DONE(Nazmi25689) |
 | T5 | goaccess 对拍基准 | +300 行 + 数据 | DONE(Nazmi25689) |
-| T6 | HTML 仪表盘（TUI 未做） | +260 行 | DONE(5b7b274) |
+| T6 | HTML5 仪表盘 + ANSI TUI + `serve` | +2,200 行 | DONE(291dfe4) |
 | T7 | 开发历程与发布 | +200 行文档 | WIP：文章见 `docs/DEVELOPMENT.md`，发布待做 |
 
 ### T1 流式读取
