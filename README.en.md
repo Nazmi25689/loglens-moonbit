@@ -4,7 +4,7 @@
 [![CI](https://github.com/Nazmi25689/loglens-moonbit/actions/workflows/ci.yml/badge.svg)](https://github.com/Nazmi25689/loglens-moonbit/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-A **log ingestion, query, and conformance reporting system** written in MoonBit, targeting parity with [goaccess](https://goaccess.io/).
+A **log ingestion, query, and conformance reporting system** written in MoonBit, targeting parity with [goaccess](https://goaccess.io/). **Unlike minimal single-format JSONL/HTTP log CLIs**, LogLens ships **6 auto-detected log dialects, pure-MoonBit transparent `.gz` inflation, `3.5 MiB` constant-scale RSS streaming (`1.1 GiB` benchmarked), a Thompson NFA Query DSL, three zero-build UI surfaces, and a 20-sample blocking differential gate against GoAccess 1.9** across **11,031** zero-dependency lines.
 
 Install from `mooncakes.io`:
 
@@ -25,15 +25,15 @@ One dataset, three zero-dependency surfaces (system light/dark theme adaptive):
 
 **Static HTML5 + SVG Dashboard (`--html`):**
 
-![Static Dashboard](docs/images/report.png)
+![Static Dashboard](https://raw.githubusercontent.com/Nazmi25689/loglens-moonbit/main/docs/images/report.png)
 
 **Live Query Service (`serve`):**
 
-![Live Query Service](docs/images/serve.png)
+![Live Query Service](https://raw.githubusercontent.com/Nazmi25689/loglens-moonbit/main/docs/images/serve.png)
 
 **Terminal TUI Dashboard (`--tui`):**
 
-![Terminal TUI](docs/images/tui.png)
+![Terminal TUI](https://raw.githubusercontent.com/Nazmi25689/loglens-moonbit/main/docs/images/tui.png)
 
 Reproduction commands for all three screenshots are documented in [`docs/images/README.md`](docs/images/README.md).
 

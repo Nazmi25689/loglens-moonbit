@@ -2,6 +2,17 @@
 
 All notable changes to `Nazmi25689/loglens` are documented in this file.
 
+## [0.3.1] - 2026-12-10
+
+### Added
+- Three live interface screenshots in `docs/images/` (`report.png`, `serve.png`, `tui.png`) linked via canonical raw GitHub URLs so images render on both GitHub and `mooncakes.io`.
+- Clear positioning note in `README.md`, `README.en.md`, and `docs/PROPOSAL.md` highlighting 6 auto-detected dialects, pure-MoonBit transparent gzip, 20-sample GoAccess 1.9 differential gate, and 11,031-line zero-dependency scale.
+- Four-act 90-second defense demo script in `docs/PITCH.md` and `mooncakes` install badges in `README.md` / `README.en.md`.
+
+### Changed
+- Consolidated `html_report.mbt` into `dashboard.mbt` (`html_report` calls `html_dashboard(..., live_api=false)`), added OS light/dark theme adaptation and narrow-screen responsive table reflow, and locked `--out` trailing-newline parity with stdout.
+- Reconciled live codebase metrics across all docs (`11,031` MoonBit lines: `6,987` source + `4,044` tests = `36.7%`, `166` tests, `106` public APIs).
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

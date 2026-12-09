@@ -4,7 +4,7 @@
 [![CI](https://github.com/Nazmi25689/loglens-moonbit/actions/workflows/ci.yml/badge.svg)](https://github.com/Nazmi25689/loglens-moonbit/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-用 MoonBit 写的**日志采集与查询系统**，对标 [goaccess](https://goaccess.io/)。
+用 MoonBit 写的**日志采集与查询系统**，对标 [goaccess](https://goaccess.io/)。**区别于仅支持单一 JSONL/HTTP 格式的轻量解析 CLI**，LogLens 提供 **6 种自动识别方言、纯 MoonBit 透明 gzip 解压、`1.1 GiB` 仅 `3.5 MiB` RSS 的流式聚合、Thompson NFA Query DSL、HTML5+SVG/TUI/`serve` 三端界面，以及 20 份语料对标 GoAccess 1.9 的阻塞式逐字段对拍**（11,031 行零第三方依赖）。
 
 安装（库与 CLI 两个包）：
 
@@ -37,15 +37,15 @@ diff 的 canonical 视图、20 份语料与基准，以及一份写明差异的�
 
 **静态仪表盘**（`--html`，单文件、内联 CSS/SVG、无脚本）：
 
-![静态仪表盘](docs/images/report.png)
+![静态仪表盘](https://raw.githubusercontent.com/Nazmi25689/loglens-moonbit/main/docs/images/report.png)
 
 **本地查询服务**（`serve`，页面内直接跑查询 DSL）：
 
-![查询服务](docs/images/serve.png)
+![查询服务](https://raw.githubusercontent.com/Nazmi25689/loglens-moonbit/main/docs/images/serve.png)
 
 **终端面板**（`--tui`）：
 
-![终端面板](docs/images/tui.png)
+![终端面板](https://raw.githubusercontent.com/Nazmi25689/loglens-moonbit/main/docs/images/tui.png)
 
 三张图的复现命令见 [`docs/images/README.md`](docs/images/README.md)。
 
@@ -194,7 +194,7 @@ diff、goaccess 差分）。
 | T4 | 查询层 v0 | 完成 |
 | T5 | goaccess 对拍基准（20 样本） | 完成 |
 | T6 | HTML5 仪表盘 + ANSI TUI + `serve` | 完成 |
-| T7 | 开发历程与发布 | 完成（[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)，已发布 `0.3.0` 至 `mooncakes.io`） |
+| T7 | 开发历程与发布 | 完成（[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)，已发布 `0.3.1` 至 `mooncakes.io`） |
 
 ## 参与与交付材料
 

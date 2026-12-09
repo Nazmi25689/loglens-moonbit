@@ -27,7 +27,7 @@ moon run cmd/main --target native -- --tui examples/access.log
 moon run cmd/main --target native -- --conformance examples/access.log
 ```
 
-四条命令都过 → 基线是绿的；DoD 全部 9 项已满足且 `Nazmi25689/loglens 0.3.0` 已发布到 `mooncakes.io`。
+四条命令都过 → 基线是绿的；DoD 全部 9 项已满足且 `Nazmi25689/loglens 0.3.1` 已发布到 `mooncakes.io`。
 任何一条不过 → 先修到绿，**不要在一棵红树上加功能**（见第 10 节"遇阻协议"）。
 
 ---
@@ -35,8 +35,8 @@ moon run cmd/main --target native -- --conformance examples/access.log
 ## 1. 现在是什么状态
 
 ```
-分支 main     HEAD 见 git log -1     版本 0.3.0     CI 绿（check + cli 两条作业）
-moon.mod: Nazmi25689/loglens 0.3.0   preferred_target = native   零第三方依赖
+分支 main     HEAD 见 git log -1     版本 0.3.1     CI 绿（check + cli 两条作业）
+moon.mod: Nazmi25689/loglens 0.3.1   preferred_target = native   零第三方依赖
 ```
 
 | 指标 | 当前值 |
@@ -52,7 +52,7 @@ moon.mod: Nazmi25689/loglens 0.3.0   preferred_target = native   零第三方依
 > 行数口径：`git grep -c -e '^' -- '*.mbt'` 按换行符逐文件计数，`_wbtest.mbt` 归测试、其余归源码（库 6498 + CLI 489）；`pkg.generated.mbti` 中以 `pub ` 开头的声明 106 条。
 
 **能做**：6 种方言（CLF/Combined、JSON-lines、nginx-error 多行折叠、Caddy、Traefik、ALB）自动识别与解析、流式增量读取与聚合、gzip 自动解压、查询层 DSL（词法/AST/递归下降/Thompson NFA 正则/有界倒排索引下推 + `--max-index-bytes`）、20 份真实形态样本与 goaccess 阻塞对拍、文本/JSON/HTML5+SVG/ANSI TUI 报告与部署比对、`loglens serve` 实时查询服务、17 类坏行归因。
-**不能做**：实时 `--follow` tail（非本期边界）；仓库交付物、界面截图与 `mooncakes.io` 发布（`0.3.0`）已全部就绪。
+**不能做**：实时 `--follow` tail（非本期边界）；仓库交付物、界面截图与 `mooncakes.io` 发布（`0.3.1`）已全部就绪。
 
 ---
 
@@ -187,7 +187,7 @@ loglens serve --port 8080
 | P0 | GoAccess 对拍阻塞门禁（D12 结项） | `bench/verify_goaccess.sh`、`.github/workflows/ci.yml` 阻塞门禁（`scalars` 18/20、`panels` 19/20）、`docs/conformance.md` D12/D13/D14 |
 | T6 | HTML5+SVG 仪表盘、ANSI TUI 与 HTTP 实时服务 | `dashboard.mbt`（HTML5/SVG/TUI/Compare/Query 视图）、`serve_router.mbt`（`ServeState`/`route_request`）、`dashboard_wbtest.mbt`（27 例）、`serve_router_wbtest.mbt`（16 例）、CI 面板与 `Live serve` 步骤、台账 D15 |
 | P0 | 1.1 GiB / 1000 万行实测性能基准 | `bench/perf.sh`、`.github/workflows/perf.yml`、Workflow Run `48294782751`（43.7 MiB/s、388,199 行/s、3.5 MiB RSS） |
-| T7 | 产品化包装、开发历程与竞赛交付包 | `.moonignore`、`CHANGELOG.md`（0.3.0）、`demo.sh`、`docs/QUERY.md`、`README.en.md`、`docs/DEVELOPMENT.md`、`docs/PROPOSAL.md`、`docs/PITCH.md` |
+| T7 | 产品化包装、开发历程与竞赛交付包 | `.moonignore`、`CHANGELOG.md`（0.3.1）、`demo.sh`、`docs/QUERY.md`、`README.en.md`、`docs/DEVELOPMENT.md`、`docs/PROPOSAL.md`、`docs/PITCH.md` |
 
 ---
 
@@ -204,7 +204,7 @@ loglens serve --port 8080
 | T4 | 查询层 v0 | +3,000 行 | DONE(Nazmi25689) |
 | T5 | goaccess 对拍基准 | +300 行 + 数据 | DONE(Nazmi25689) |
 | T6 | HTML5 仪表盘 + ANSI TUI + `serve` | +2,200 行 | DONE(60a5863) |
-| T7 | 产品化包装、性能实测与竞赛交付文档 | +600 行文档/脚本 | DONE(已发布 `mooncakes.io` `0.3.0` 并补齐 `PROPOSAL.md`、3 张界面截图与首页安装说明) |
+| T7 | 产品化包装、性能实测与竞赛交付文档 | +600 行文档/脚本 | DONE(已发布 `mooncakes.io` `0.3.1` 并补齐 `PROPOSAL.md`、3 张界面截图与首页安装说明) |
 
 ### T1 流式读取
 

@@ -52,7 +52,7 @@
 - **关键证据**：
   - **透明工程脉络**：[`docs/DEVELOPMENT.md`](DEVELOPMENT.md) 记录了“先写验收与 golden，再写功能”的任务卡模式、人机分工边界，以及 Int32 溢出 / 对比 JSON 少括号 / 空白行口径漂移三次真实缺陷的定位过程。
   - **语义契约台账**：[`docs/conformance.md`](conformance.md) 用 D1–D15 逐条解释“为什么这样设计”。
-  - **历史连续可追溯 + 已发布可用**：一次提交聚焦一个关注点（提交信息写明修改内容与正确性理由）；通过 `.moonignore` 剥离测试语料，已发布 `Nazmi25689/loglens@0.3.0` 至 `mooncakes.io`（106 项公开 API），支持直接通过 `moon add Nazmi25689/loglens` 复用。
+  - **历史连续可追溯 + 已发布可用**：一次提交聚焦一个关注点（提交信息写明修改内容与正确性理由）；通过 `.moonignore` 剥离测试语料，已发布 `Nazmi25689/loglens@0.3.1` 至 `mooncakes.io`（106 项公开 API），支持直接通过 `moon add Nazmi25689/loglens` 复用。
 - **现场演示命令**：
   ```bash
   git log --oneline -n 15
