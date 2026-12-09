@@ -109,11 +109,12 @@ sudo apt-get install -y goaccess jq    # 再跑一次即为与 goaccess 的差�
 
 `bench/corpus/` 有 20 份真实形态日志，`bench/golden/` 是基准视图，
 `bench/jq/conformance.jq` 把 goaccess 的 JSON 转成同一格式。每条已知差异
-（D1–D12）都在 [`docs/conformance.md`](docs/conformance.md) 写了"为什么"。
+（D1–D14）都在 [`docs/conformance.md`](docs/conformance.md) 写了"为什么"。
 
-金标准 diff 是**阻塞**的门禁（不依赖任何第三方工具）；装了 goaccess 之后
-的差分是**报告性质**，原因见台账 D12：语料故意包含坏行、空行、IPv6、
-超大字节等边界样本，双方接受度不同，需要逐条判读后才会升级为门禁。
+20 份金标准 diff 与 `goaccess` 差分（`scalars` 校验 18/20 对齐样本，
+`panels` 校验 19/20 对齐样本）现均已作为**阻塞门禁**运行在 CI 中；
+仅有的两处有意语义差异（`11_malformed_mix` 见 D13、`12_blank_lines` 的
+标量统计见 D14）在 `goaccess` 差分中跳过，并继续由 `bench/golden/` 严格锁定。
 
 ## 架构与边界
 

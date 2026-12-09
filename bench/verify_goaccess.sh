@@ -22,11 +22,29 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 FAILURES=0
 FAILED_NAMES=""
+DIFF_CHECKED=0
+DIFF_SKIPPED=0
 
 record_failure() {
   FAILURES=$((FAILURES + 1))
   FAILED_NAMES="$FAILED_NAMES ${1}"
   echo "FAIL: ${1}"
+}
+
+skip_reason_for_goaccess() {
+  case "${1}:${MODE}" in
+    11_malformed_mix:*)
+      echo "D13 (strict HTTP status 100-599 and numeric bytes)"
+      return 0
+      ;;
+    12_blank_lines:scalars|12_blank_lines:all)
+      echo "D14 (whitespace-only lines treated as Blank, not failed_requests)"
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
 }
 
 # goaccess needs to be told whether the sample carries referer/user-agent
@@ -104,6 +122,13 @@ for corpus in bench/corpus/*.log; do
   normalize "$ours" | select_section >"${TMP_DIR}/${name}.ours.sec"
   normalize "$ga_txt" | select_section >"${TMP_DIR}/${name}.ga.sec"
 
+  if reason="$(skip_reason_for_goaccess "$name")"; then
+    DIFF_SKIPPED=$((DIFF_SKIPPED + 1))
+    echo "SKIP: ${name}: documented divergence ${reason}"
+    continue
+  fi
+
+  DIFF_CHECKED=$((DIFF_CHECKED + 1))
   if ! diff -u "${TMP_DIR}/${name}.ga.sec" "${TMP_DIR}/${name}.ours.sec"; then
     record_failure "${name}: differential (${MODE})"
   fi
@@ -118,4 +143,8 @@ if [ "$FAILURES" -ne 0 ]; then
   fi
   exit 1
 fi
-echo "Verified ${SAMPLES} samples cleanly (mode: ${MODE})."
+if command -v goaccess >/dev/null 2>&1; then
+  echo "Verified ${SAMPLES} golden samples; goaccess differential clean (${DIFF_CHECKED} checked, ${DIFF_SKIPPED} documented divergences skipped, mode: ${MODE})."
+else
+  echo "Verified ${SAMPLES} golden samples cleanly (mode: ${MODE})."
+fi
