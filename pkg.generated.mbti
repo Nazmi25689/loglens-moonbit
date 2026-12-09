@@ -58,6 +58,12 @@ pub fn gunzip_to_string(BytesView) -> Result[String, GzipError]
 
 pub fn gzip_error_label(GzipError) -> String
 
+pub fn html_escape(String) -> String
+
+pub fn html_report(Stats, String) -> String
+
+pub fn human_bytes(Int64) -> String
+
 pub fn is_gzip_bytes(BytesView) -> Bool
 
 pub fn is_nginx_error_start(String) -> Bool

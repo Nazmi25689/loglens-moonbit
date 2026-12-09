@@ -5,7 +5,8 @@ fn usage(to_stderr : Bool) -> Unit {
     "       loglens query '<expr>' [--json] [--format X] <access.log>", "       loglens [--json] [--top N] --compare <before.log> <after.log>",
     "", "  --json          machine-readable JSON output instead of text", "  --top N         rows shown in rankings and comparisons (default 10; 0 = all)",
     "  --format X      input dialect: clf, json, nginx-error, caddy, traefik, or auto (default auto)",
-    "  --query EXPR    run a query DSL expression against the input log", "  --conformance   print the canonical metric view used by conformance diffs",
+    "  --query EXPR    run a query DSL expression against the input log", "  --html          self-contained HTML dashboard instead of text",
+    "  --conformance   print the canonical metric view used by conformance diffs",
     "  -h, --help      show this help", "  --version       print the version", "  (gzip-compressed files matching 0x1f 0x8b are decompressed automatically)",
   ]
   for line in lines {
@@ -121,6 +122,7 @@ async fn main {
   let args = @env.args()
   let mut json = false
   let mut conformance = false
+  let mut html = false
   let mut top_n = 10
   let mut format_label = "auto"
   let mut path = ""
@@ -180,6 +182,8 @@ async fn main {
       json = true
     } else if arg == "--conformance" {
       conformance = true
+    } else if arg == "--html" {
+      html = true
     } else if arg == "--query" {
       if i + 1 >= args.length() {
         usage(true)
@@ -306,6 +310,8 @@ async fn main {
       )
       let text = if conformance {
         @loglens.conformance_view(stats)
+      } else if html {
+        @loglens.html_report(stats, path)
       } else if json {
         @loglens.json_report(stats)
       } else {

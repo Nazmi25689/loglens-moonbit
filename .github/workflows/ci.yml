@@ -64,6 +64,19 @@ jobs:
         run: |
           jq -e '.total == 5 and .malformed == 1 and .error_count == 4 and .static_requests == 1' nginx_error.json
           jq -e '.malformed_reasons == [{"key":"nginx-bad-level","count":1}]' nginx_error.json
+      - name: HTML dashboard run
+        run: |
+          moon run cmd/main --target native -- --html examples/access.log > report.html
+          head -c 300 report.html
+      - name: HTML dashboard assert
+        run: |
+          grep -q '<!doctype html>' report.html
+          grep -q '<div class="value">11</div>' report.html
+          grep -q 'malformed by reason' report.html
+          if grep -q '<script' report.html; then
+            echo "a script tag leaked into the dashboard"
+            exit 1
+          fi
       - name: Conformance view is stable across runs
         run: |
           moon run cmd/main --target native -- --conformance examples/access.log > c1.txt
