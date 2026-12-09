@@ -26,6 +26,7 @@ diff 的 canonical 视图、20 份语料与基准，以及一份写明差异的�
 | `json_line.mbt` | JSON-lines 方言、方言识别 | 稳定 |
 | `nginx_error.mbt` | nginx error 日志、多行折叠 | 稳定 |
 | `caddy_traefik.mbt` | Caddy / Traefik JSON 访问日志 | 稳定 |
+| `alb.mbt` | AWS ALB 访问日志（带引号字段、绝对 URL 归约） | 稳定 |
 | `gzip.mbt` | 纯 MoonBit 的 RFC 1952/1951 解压 | 稳定 |
 | `ingest.mbt` | 流式聚合器（分块喂行，不整文件进内存） | 稳定 |
 | `stats.mbt` | 聚合：总量 / 4xx+ / 404 / 静态 / 小时 / Top 榜 / 方法 / 来路 / UA / 坏行原因 | 稳定 |
@@ -36,7 +37,7 @@ diff 的 canonical 视图、20 份语料与基准，以及一份写明差异的�
 | `html_report.mbt` | 自包含 HTML 仪表盘（内联 CSS + SVG，无脚本） | 稳定 |
 | `cmd/main` | 参数、文件 IO、退出码 | 稳定 |
 
-当前规模：约 8,400 行 MoonBit（源码 5,600 / 测试 2,700），116 个用例。
+当前规模：约 8,600 行 MoonBit（源码 5,800 / 测试 2,800），120 个用例。
 
 ## 快速开始
 
@@ -73,6 +74,8 @@ moon run cmd/main --target native -- --conformance examples/access.log
   `path`/`request_uri`/`uri`、`time`/`timestamp`/`time_iso8601`）。
 - `--format nginx-error`：`YYYY/MM/DD HH:MM:SS [level] ...`，续行折叠到首行。
 - `--format caddy` / `--format traefik`：两者的结构化 JSON 访问日志。
+- `--format alb`：AWS Application Load Balancer 访问日志（`http 2026-12-07T…`），
+  客户端端口与绝对 URL 的主机会被去掉，只留 path + query。
 - `--format auto`（默认）：按首个非空行判断。
 - `.gz` 输入按 RFC 1952 魔数自动识别并解压，单成员与多成员流都支持。
 

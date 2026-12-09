@@ -12,6 +12,8 @@ pub enum LogFormat {
   Caddy
   /// Traefik JSON access logs (`ClientHost`/`DownstreamStatus`/`RequestPath`).
   Traefik
+  /// AWS Application Load Balancer access records.
+  Alb
 }
 
 ///|
@@ -22,7 +24,29 @@ pub fn format_label(format : LogFormat) -> String {
     NginxError => "nginx-error"
     Caddy => "caddy"
     Traefik => "traefik"
+    Alb => "alb"
   }
+}
+
+///|
+/// True when the line looks like an AWS ALB record: a protocol token followed
+/// by an ISO-8601 timestamp. Used only for dialect detection.
+pub fn is_alb_start(line : String) -> Bool {
+  let parts = split_quoted_fields(line)
+  if parts.length() < 2 {
+    return false
+  }
+  let kind = parts[0]
+  let is_kind = kind == "http" ||
+    kind == "https" ||
+    kind == "h2" ||
+    kind == "ws" ||
+    kind == "wss"
+  if !is_kind {
+    return false
+  }
+  let stamp = parts[1]
+  stamp.length() >= 20 && stamp.contains("T") && stamp.contains("Z")
 }
 
 ///|
@@ -41,6 +65,9 @@ pub fn detect_format(content : String) -> LogFormat {
     }
     if is_nginx_error_start(trimmed) {
       return NginxError
+    }
+    if is_alb_start(trimmed) {
+      return Alb
     }
     return Clf
   }
@@ -234,6 +261,7 @@ pub fn classify_line_as(raw_line : String, format : LogFormat) -> LineResult {
     NginxError => classify_nginx_error_line(raw_line)
     Caddy => classify_caddy_line(raw_line)
     Traefik => classify_traefik_line(raw_line)
+    Alb => classify_alb_line(raw_line)
   }
 }
 

@@ -137,6 +137,8 @@ fn Aggregator::ingest_line(self : Aggregator, line : String) -> Unit {
         detect_json_dialect(trimmed)
       } else if is_nginx_error_start(trimmed) {
         NginxError
+      } else if is_alb_start(trimmed) {
+        Alb
       } else {
         Clf
       }

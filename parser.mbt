@@ -56,6 +56,10 @@ pub enum LineIssue {
   NginxBadRequest
   /// An nginx error line has an empty or invalid `, client:` field.
   NginxBadClient
+  /// An ALB record has fewer fields than the documented minimum.
+  AlbShortRecord
+  /// An ALB record has no usable client address.
+  AlbMissingClient
 }
 
 ///|
@@ -78,6 +82,8 @@ pub fn issue_label(issue : LineIssue) -> String {
     BadStatus => "bad-status"
     BadBytes => "bad-bytes"
     JsonSyntax => "json-syntax"
+    AlbShortRecord => "alb-short-record"
+    AlbMissingClient => "alb-missing-client"
     JsonMissingField => "json-missing-field"
     JsonBadStatus => "json-bad-status"
     JsonBadBytes => "json-bad-bytes"

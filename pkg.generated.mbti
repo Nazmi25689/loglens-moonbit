@@ -14,6 +14,8 @@ pub fn build_log_index(Array[LogEntry], malformed? : Int32) -> LogIndex
 
 pub fn build_log_index_from_text(String, LogFormat?) -> LogIndex
 
+pub fn classify_alb_line(String) -> LineResult
+
 pub fn classify_caddy_line(String) -> LineResult
 
 pub fn classify_json_line(String) -> LineResult
@@ -63,6 +65,8 @@ pub fn html_escape(String) -> String
 pub fn html_report(Stats, String) -> String
 
 pub fn human_bytes(Int64) -> String
+
+pub fn is_alb_start(String) -> Bool
 
 pub fn is_gzip_bytes(BytesView) -> Bool
 
@@ -191,6 +195,8 @@ pub enum LineIssue {
   NginxEmptyMessage
   NginxBadRequest
   NginxBadClient
+  AlbShortRecord
+  AlbMissingClient
 }
 
 pub enum LineResult {
@@ -218,6 +224,7 @@ pub enum LogFormat {
   NginxError
   Caddy
   Traefik
+  Alb
 }
 
 pub struct LogIndex {

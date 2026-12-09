@@ -175,6 +175,16 @@ jobs:
         run: |
           jq -e '.total == 4 and .malformed == 1 and .not_found == 1 and .static_requests == 1' caddy_report.json
           jq -e '.total == 4 and .malformed == 1 and .not_found == 1 and .static_requests == 1' traefik_report.json
+      - name: ALB dialect run
+        run: |
+          moon run cmd/main --target native -- --json examples/alb.log > alb.json
+          cat alb.json
+      - name: ALB dialect assert
+        run: |
+          jq -e '.total == 3 and .malformed == 0 and .not_found == 1 and .static_requests == 0' alb.json
+          jq -e '.method_counts == [{"key":"GET","count":2},{"key":"POST","count":1}]' alb.json
+          jq -e '.top_paths[0].key == "/api/orders?id=7"' alb.json
+          jq -e '.total_bytes == 652' alb.json
       - name: Referer and agent panels run
         run: |
           moon run cmd/main --target native -- --json examples/access.log > panels.json

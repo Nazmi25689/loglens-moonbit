@@ -17,7 +17,7 @@ cd loglens-moonbit
 moon version                 # 需要 MoonBit 工具链；没有先装：https://www.moonbitlang.com/download
 moon fmt --check             # 必须 0 输出
 moon check --deny-warn       # 必须 ok
-moon test --target wasm-gc   # 必须 116 passed
+moon test --target wasm-gc   # 必须 120 passed
 
 # 看它现在能干什么
 moon run cmd/main --target native -- examples/access.log
@@ -40,11 +40,11 @@ moon.mod: Nazmi25689/loglens 0.2.0   preferred_target = native   零第三方依
 
 | 指标 | 当前值 |
 |---|---|
-| MoonBit 源码 | 5,635 行（含 CLI） |
-| 测试 | 2,744 行 / **116 个用例** |
+| MoonBit 源码 | 5,810 行（含 CLI） |
+| 测试 | 2,829 行 / **120 个用例** |
 | 文档 | README + AGENTS + conformance 台账 + 本文件 |
 | 公开 API | 81 项（有 `moon info` 快照守护，改 API 必须更新 `.mbti`） |
-| 支持的方言 | 5 种（CLF/Combined、JSON-lines、nginx-error、Caddy、Traefik） |
+| 支持的方言 | 6 种（CLF/Combined、JSON-lines、nginx-error、Caddy、Traefik、ALB） |
 | 外部对拍样本 | 20（`bench/corpus/` + `bench/golden/` + `bench/verify_goaccess.sh` + CI 对拍） |
 | 界面 | HTML 仪表盘（`--html`，单文件、内联 CSS/SVG、无脚本）；TUI 未做 |
 
